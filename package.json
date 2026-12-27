@@ -40,7 +40,7 @@
       {
         "view": "featureTrail.features",
         "when": "workbenchState != empty && featureTrail.state == none",
-        "contents": "This project has no feature list yet.\n\nFeature Trail shows the features of a project and a guided lesson for each one. Claude Code writes them with the /feature-trail skill."
+        "contents": "This project has no feature list yet.\n\nFeature Trail shows the features of a project and a guided lesson for each one. Claude Code writes them with the /feature-trail skill.\n\n[1. Install the Claude skill](command:featureTrail.installSkill)\n[2. Create the feature list](command:featureTrail.createList)"
       },
       {
         "view": "featureTrail.features",
@@ -64,6 +64,21 @@
         "command": "featureTrail.startHere",
         "title": "Start Here",
         "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.installSkill",
+        "title": "Install Claude Skill",
+        "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.createList",
+        "title": "Create Feature List",
+        "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.createLesson",
+        "title": "Create Lesson",
+        "category": "Feature Trail"
       }
     ],
     "menus": {
@@ -81,6 +96,10 @@
         },
         {
           "command": "featureTrail.startHere",
+          "when": "false"
+        },
+        {
+          "command": "featureTrail.createLesson",
           "when": "false"
         }
       ]

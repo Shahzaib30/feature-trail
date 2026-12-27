@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { locateSnippet } from '../skill/feature-trail/lib.mjs';
+import { claudeCommand, claudeFound } from './claude';
 import { findInside } from './core/inside';
 import type { Anchor, Located, ResolvedFeature, TrailModel } from './core/types';
 import { renderLesson } from './lessonHtml';
@@ -113,7 +114,7 @@ export class LessonPanel implements vscode.Disposable {
         void vscode.commands.executeCommand('featureTrail.createLesson', id);
         break;
       case 'copy':
-        void vscode.env.clipboard.writeText(commandFor(id));
+        void vscode.env.clipboard.writeText(claudeCommand(id));
         break;
     }
   }
@@ -138,8 +139,8 @@ export class LessonPanel implements vscode.Disposable {
     const view = toLessonView(this.shown, {
       current: this.current,
       done: this.progress.done(feature.id),
-      claudeFound: true,
-      command: commandFor(feature.id),
+      claudeFound: claudeFound(),
+      command: claudeCommand(feature.id),
     });
     // Every saved file leads here, and drawing the same page again would only make it flicker.
     const drawn = JSON.stringify(view);
@@ -210,5 +211,3 @@ export class LessonPanel implements vscode.Disposable {
 }
 
 const inform = (message: string) => void vscode.window.showInformationMessage(message);
-
-const commandFor = (featureId: string) => `claude "/feature-trail ${featureId}"`;

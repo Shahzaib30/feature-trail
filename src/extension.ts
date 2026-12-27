@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { registerClaudeCommands } from './claudeCommands';
 import { loadTrail } from './core/load';
 import type { ResolvedFeature, TrailModel } from './core/types';
 import { FeaturesView } from './featuresView';
@@ -47,6 +48,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     view,
     panel,
+    registerClaudeCommands(context.extensionUri, root),
     { dispose: () => clearTimeout(timer) },
     vscode.commands.registerCommand('featureTrail.refresh', reload),
     vscode.commands.registerCommand('featureTrail.openFeature', withFeature((resolved) => panel.show(resolved))),
