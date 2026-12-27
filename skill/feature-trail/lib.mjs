@@ -70,6 +70,26 @@ export function validateLesson(data) {
 }
 
 /**
+ * Finds where a snippet is now. A line matches when it starts with the snippet, ignoring
+ * indentation. Of several matches the one nearest `line` wins, then the earlier one.
+ * @param {string} text
+ * @param {number} line 1-based line where the snippet was last seen
+ * @param {string} snippet
+ * @returns {{ status: 'exact' | 'moved', line: number } | { status: 'missing', line?: undefined }}
+ */
+export function locateSnippet(text, line, snippet) {
+  const wanted = snippet.trim();
+  let found;
+  for (const [index, content] of text.split(/\r?\n/).entries()) {
+    const number = index + 1;
+    if (!content.trim().startsWith(wanted)) continue;
+    if (found === undefined || Math.abs(number - line) < Math.abs(found - line)) found = number;
+  }
+  if (found === undefined) return { status: 'missing' };
+  return { status: found === line ? 'exact' : 'moved', line: found };
+}
+
+/**
  * Checks what both file types share, then collects every error from `read`.
  * @template T
  * @param {unknown} data
