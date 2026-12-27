@@ -37,7 +37,7 @@ When Claude Code is done, the features appear in the side bar.
 
 ## The three commands
 
-The buttons in Feature Trail type these for you. You can also type them yourself inside Claude Code, started in your project folder.
+Feature Trail's buttons can type the first list command and the one-feature command for you. To update the list or to use `all`, type the command yourself inside Claude Code, started in your project folder.
 
 | Command | What it does |
 | --- | --- |
