@@ -25,6 +25,9 @@ export const GROUPS = ['Features', 'Behind the scenes'];
 
 export const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
+// "/feature-trail all" means every feature, so no single feature can be called that.
+const RESERVED_ID = 'all';
+
 const MAX_SNIPPET = 120;
 const MAX_STEPS = 12;
 
@@ -245,6 +248,10 @@ function text(value, path, errors) {
  * @returns {string}
  */
 function safeId(value, path, errors) {
+  if (value === RESERVED_ID) {
+    errors.push(`${path}: "${RESERVED_ID}" is reserved for the /feature-trail all command`);
+    return value;
+  }
   if (typeof value === 'string' && ID_PATTERN.test(value)) return value;
   errors.push(`${path}: use lowercase letters, digits and hyphens, at most 64 characters`);
   return '';

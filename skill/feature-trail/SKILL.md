@@ -15,7 +15,7 @@ You write a list of a project's features, and lessons that walk through how each
 | --- | --- |
 | `/feature-trail` | The feature list, `.featuretrail/index.json`. No lessons. |
 | `/feature-trail <feature>` | The lesson for that feature, `.featuretrail/lessons/<id>.json`, new or refreshed, and its `lesson` value in `index.json`. |
-| `/feature-trail all` | A lesson for every feature in the list. |
+| `/feature-trail all` | A lesson for every feature that has none, and a new version of each lesson the checker reports a problem in. |
 
 `.featuretrail/` goes in the project root: the folder Claude Code was started in. Write only inside `.featuretrail/`. Leave the project's own code as it is, even when you notice a bug; mention the bug in your reply.
 
@@ -26,7 +26,13 @@ You write a list of a project's features, and lessons that walk through how each
 
 **Running `/feature-trail` again.** Update the existing list. Features that are still there keep their `id` and their `lesson` value. Add what is new, correct the `start` points, and remove features whose code is gone.
 
-**For `all`,** finish one lesson completely, including the check at the end of this file, before starting the next. If the work is interrupted, everything written so far still opens.
+**For `all`,** run the checker (see the last step) before you write any lesson, and sort the features by what it prints:
+
+- The feature has no `lesson` value in `index.json`: write its lesson.
+- A problem line names its lesson file: write that lesson again, tracing the code from the start.
+- Anything else: the lesson is good. Skip it, because rewriting it would spend the user's Claude usage for nothing.
+
+Finish one lesson completely, including the last step, before starting the next. If the work is interrupted, everything written so far still opens.
 
 ## Finding the features
 
@@ -102,17 +108,28 @@ After writing any file, run the checker. `check.mjs` is in the same folder as th
 node "<skill folder>/check.mjs" "<project root>"
 ```
 
-Fix every problem it prints and run it again, until it prints a line starting with `OK:`. Do not reply before that. `format.md` explains the messages.
+Each problem starts with the file it is in. What you do depends on whether you wrote that file in this run:
+
+- **A file you wrote in this run**, including `index.json`: fix every problem and run the checker again. Do not reply while any are left. `format.md` explains the messages.
+- **Any other lesson:** leave the file exactly as it is, and list the lesson in your reply as out of date. Its code has changed since it was written, so its explanations may be wrong too. Correcting only the line would remove the "code changed" warning in VS Code and make a wrong lesson look right.
+
+When every lesson is up to date, the checker prints a line starting with `OK:`. If only other lessons have problems it never prints that, and you are still finished.
 
 - For a snippet on the wrong line, open the file and look before you change the number. The same text can appear twice.
-- It may report other lessons whose code has changed since they were written. Correct those steps as well.
-- It only opens lessons that `index.json` points to. The lesson count after `OK:` must include the ones you just wrote; if it doesn't, their `lesson` value is missing.
+- For a `start` in `index.json` that no longer matches, read the code and find where that feature starts now.
+- It only opens lessons that `index.json` points to. Confirm that each lesson you wrote has its `lesson` value there, or it was never checked.
 - It cannot tell whether an explanation is true or clear. Read each lesson once more as the newcomer would.
 
 If Node is not installed, compare every snippet with its line yourself and tell the user the checker could not run.
 
 ## Your reply
 
-Keep it short and in plain words. Say what you left out and any broken path or bug you found. End with the names of the features you wrote, then this line:
+Keep it short and in plain words. Include whichever of these apply:
+
+- Features you left out of the list, and any broken path or bug you found.
+- Lessons that are out of date and that you did not touch, each with the command that refreshes it: `/feature-trail <id>`.
+- For `all`: which lessons you wrote, which you skipped because they are already good, and that `/feature-trail <id>` refreshes one on purpose.
+
+End with the names of the features you wrote, then this line:
 
 Open Feature Trail in VS Code

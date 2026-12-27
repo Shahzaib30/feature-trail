@@ -88,6 +88,7 @@ describe('good files', () => {
 describe('bad index files', () => {
   const cases: [string, string, (f: any) => unknown][] = [
     ['unsafe id', 'features[0].id', (f) => (f.features[0].id = '"; rm -rf ~')],
+    ['the reserved id all', 'features[0].id', (f) => Object.assign(f.features[0], { id: 'all', lesson: 'lessons/all.json' })],
     ['parent path', 'features[0].start.file', (f) => (f.features[0].start.file = '../x.ts')],
     ['absolute path', 'features[0].start.file', (f) => (f.features[0].start.file = '/etc/passwd')],
     ['drive letter path', 'features[0].start.file', (f) => (f.features[0].start.file = 'C:/a.ts')],
@@ -109,6 +110,7 @@ describe('bad index files', () => {
 describe('bad lesson files', () => {
   const cases: [string, string, (l: any) => unknown][] = [
     ['unsafe id', 'id', (l) => (l.id = '../login')],
+    ['the reserved id all', 'id', (l) => (l.id = 'all')],
     ['unknown kind', 'steps[0].kind', (l) => (l.steps[0].kind = 'route')],
     ['long snippet', 'steps[0].snippet', (l) => (l.steps[0].snippet = 'x'.repeat(121))],
     ['line zero', 'steps[0].line', (l) => (l.steps[0].line = 0)],

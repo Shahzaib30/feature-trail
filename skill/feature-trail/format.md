@@ -85,13 +85,13 @@ The diagram colours each box by its kind. Pick the one that says what the step m
 
 ## What the checker says
 
-Problems are printed as `<file>: <problem>` and must all be fixed.
+Problems are printed as `<file>: <problem>`. Fix the ones in files you wrote in this run, using the table below. Leave any other lesson untouched and report it as out of date, as SKILL.md describes.
 
 | Message | What to do |
 | --- | --- |
 | `snippet is not on line 12 of store.js (found on line 14)` | Open the file. If line 14 is the code you mean, correct `line`; otherwise choose a snippet that appears once. |
-| `snippet is not on line 12 of store.js` | The text is nowhere in the file. Read the file and copy the line again, or find where the code went. |
-| `store.js does not exist` | Correct the path, or trace where the code is now. |
+| `snippet is not on line 12 of store.js` | The text is nowhere in the file. Read the file and copy the line again. If the code is not there, your trace is wrong from this step on; trace it again and rewrite the step, including its text. |
+| `store.js does not exist` | Correct the path. If the file is really gone, trace the code again and rewrite the step, including its text. |
 | `not valid JSON` | Usually an unescaped `"` or a comma after the last item. |
 | `steps[2].kind: must be one of ...` | The named field breaks a rule above. Counting starts at 0, so `steps[2]` is the third step. |
 
