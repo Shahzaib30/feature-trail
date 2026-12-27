@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { registerClaudeCommands } from './claudeCommands';
 import { loadTrail } from './core/load';
 import type { ResolvedFeature, TrailModel } from './core/types';
+import { featureIdOf } from './featureItem';
 import { FeaturesView } from './featuresView';
 import { LessonPanel } from './lessonPanel';
 import { Progress } from './progress';
@@ -39,7 +40,8 @@ export function activate(context: vscode.ExtensionContext): void {
   };
 
   /** Reads the project first, so that a lesson never opens with old line numbers. */
-  const withFeature = (use: (resolved: ResolvedFeature) => unknown) => async (featureId: unknown) => {
+  const withFeature = (use: (resolved: ResolvedFeature) => unknown) => async (target: unknown) => {
+    const featureId = featureIdOf(target);
     const { features } = await reload();
     const resolved = features.find(({ feature }) => feature.id === featureId);
     if (resolved) await use(resolved);

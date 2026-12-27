@@ -74,7 +74,8 @@
       {
         "command": "featureTrail.startHere",
         "title": "Start Here",
-        "category": "Feature Trail"
+        "category": "Feature Trail",
+        "icon": "$(go-to-file)"
       },
       {
         "command": "featureTrail.installSkill",
@@ -98,6 +99,13 @@
           "command": "featureTrail.refresh",
           "when": "view == featureTrail.features",
           "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "featureTrail.startHere",
+          "when": "view == featureTrail.features && viewItem == feature",
+          "group": "inline"
         }
       ],
       "commandPalette": [
