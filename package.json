@@ -1,0 +1,22 @@
+{
+  "name": "feature-trail",
+  "publisher": "shahzaib30",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node esbuild.mjs",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
