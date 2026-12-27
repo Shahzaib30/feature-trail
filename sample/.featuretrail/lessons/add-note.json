@@ -12,7 +12,7 @@
       "file": "public/app.js",
       "line": 18,
       "snippet": "form.addEventListener('submit'",
-      "explain": "This code runs when you press Add. It stops the page from reloading and sends your note to the server.",
+      "explain": "This code runs when you press Add. It stops the page from reloading and sends your note to the server, the program that keeps the notes and answers the page.",
       "example": "The text box holds 'Buy milk'."
     },
     {
@@ -22,7 +22,7 @@
       "file": "server.js",
       "line": 30,
       "snippet": "} else if (req.method === 'POST' && req.url === '/notes') {",
-      "explain": "The server is the program that waits for requests from the page. This part collects the note that was sent.",
+      "explain": "The server is always waiting for messages from the page. This part collects the note that was sent.",
       "example": "The server receives { \"text\": \"Buy milk\" }."
     },
     {
@@ -65,7 +65,7 @@
     {
       "want": "Save the date with each note",
       "stepId": "s4",
-      "note": "Add a date next to text in the line that adds the note to the list."
+      "note": "In store.js, change notes.push({ text }) to notes.push({ text, date: new Date().toISOString() }). This saves the date; the page does not show it yet."
     }
   ]
 }
