@@ -127,6 +127,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "node esbuild.mjs",
+    "vscode:prepublish": "npm run build",
     "package": "vsce package --allow-missing-repository"
   },
   "devDependencies": {
