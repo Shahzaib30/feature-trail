@@ -2,13 +2,16 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
-import { claudeCommand, claudeFound, copySkill, skillInstalled } from './claude';
+import { claudeCommand, claudeFound, copySkill, isRepeat, skillInstalled, type ClaudeRequest } from './claude';
+import { withoutLinks } from './plainText';
 
 const TERMINAL_NAME = 'Feature Trail';
 
 export function registerClaudeCommands(extensionUri: vscode.Uri, root: string | undefined): vscode.Disposable {
   const source = vscode.Uri.joinPath(extensionUri, 'skill', 'feature-trail').fsPath;
   const destination = join(homedir(), '.claude', 'skills', 'feature-trail');
+
+  let lastRequest: ClaudeRequest | undefined;
 
   /** Asks first. Returns whether the skill was copied. */
   async function installSkill(): Promise<boolean> {
@@ -20,7 +23,7 @@ export function registerClaudeCommands(extensionUri: vscode.Uri, root: string | 
       await copySkill(source, destination);
     } catch (error) {
       const reason = error instanceof Error ? error.message : error;
-      void vscode.window.showErrorMessage(`The skill could not be copied. ${reason}`);
+      void vscode.window.showErrorMessage(withoutLinks(`The skill could not be copied. ${reason}`));
       return false;
     }
     void vscode.window.showInformationMessage(`The Feature Trail skill is in ${destination}`);
@@ -33,8 +36,15 @@ export function registerClaudeCommands(extensionUri: vscode.Uri, root: string | 
       void vscode.window.showInformationMessage('Open a project folder first.');
       return;
     }
-    if (!skillInstalled(destination) && !(await installSkill())) return;
     const command = claudeCommand(featureId);
+    const now = Date.now();
+    if (isRepeat(command, now, lastRequest)) return;
+    lastRequest = { command, time: now };
+    if (!skillInstalled(destination) && !(await installSkill())) {
+      // Nothing was started, so asking again at once is not a repeat.
+      lastRequest = undefined;
+      return;
+    }
     if (!claudeFound()) {
       const message = `Claude Code was not found. Run this command in a terminal, in your project folder: ${command}`;
       if ((await vscode.window.showInformationMessage(message, 'Copy')) === 'Copy') {

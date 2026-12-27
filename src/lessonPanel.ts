@@ -6,6 +6,7 @@ import { findInside } from './core/inside';
 import type { Anchor, Located, ResolvedFeature, TrailModel } from './core/types';
 import { renderLesson } from './lessonHtml';
 import { clampStep, toLessonView } from './lessonView';
+import { withoutLinks } from './plainText';
 import type { Progress } from './progress';
 
 /** What media/lesson.js sends. */
@@ -210,4 +211,4 @@ export class LessonPanel implements vscode.Disposable {
   }
 }
 
-const inform = (message: string) => void vscode.window.showInformationMessage(message);
+const inform = (message: string) => void vscode.window.showInformationMessage(withoutLinks(message));

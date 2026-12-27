@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { claudeCommand, copySkill, findOnPath, skillInstalled } from '../src/claude';
+import { claudeCommand, copySkill, findOnPath, isRepeat, skillInstalled } from '../src/claude';
 
 const SKILL_FILES = ['SKILL.md', 'check.mjs', 'example-lesson.json', 'format.md', 'lib.mjs'];
 const skillSource = join(__dirname, '..', 'skill', 'feature-trail');
@@ -18,6 +18,28 @@ describe('claudeCommand', () => {
     expect(() => claudeCommand('$(id)')).toThrow();
     expect(() => claudeCommand('')).toThrow();
     expect(() => claudeCommand('add-note\nrm -rf ~')).toThrow();
+  });
+});
+
+describe('isRepeat', () => {
+  const last = { command: 'claude "/feature-trail login"', time: 10_000 };
+
+  it('is true for the same command within 5 seconds', () => {
+    expect(isRepeat(last.command, 10_000, last)).toBe(true);
+    expect(isRepeat(last.command, 14_999, last)).toBe(true);
+  });
+
+  it('is false once 5 seconds have passed', () => {
+    expect(isRepeat(last.command, 15_000, last)).toBe(false);
+  });
+
+  it('is false for another command, and for the first one', () => {
+    expect(isRepeat('claude "/feature-trail checkout"', 10_100, last)).toBe(false);
+    expect(isRepeat(last.command, 10_100, undefined)).toBe(false);
+  });
+
+  it('is false when the clock was set back', () => {
+    expect(isRepeat(last.command, 9_000, last)).toBe(false);
   });
 });
 

@@ -13,6 +13,22 @@ export function claudeCommand(featureId?: string): string {
   return `claude "/feature-trail ${featureId}"`;
 }
 
+const REPEAT_WINDOW = 5000;
+
+export interface ClaudeRequest {
+  command: string;
+  /** In milliseconds. */
+  time: number;
+}
+
+/** Whether this is the last request again, as from a double click. Running it would start a second Claude. */
+export function isRepeat(command: string, now: number, last: ClaudeRequest | undefined): boolean {
+  if (last?.command !== command) return false;
+  const age = now - last.time;
+  // The age is negative when the clock was set back.
+  return age >= 0 && age < REPEAT_WINDOW;
+}
+
 /** Where a program is, looking through the folders of a PATH value in order. */
 export function findOnPath(
   name: string,
