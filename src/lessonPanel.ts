@@ -17,6 +17,8 @@ interface Events {
   onProgress(): void;
   /** Code turned out to be gone since the project was last read. */
   onCodeGone(): void;
+  /** The panel is in view again after being hidden, so what it shows may be old. */
+  onVisible(): void;
 }
 
 /** The lesson beside the editor, and the code line it points at. There is only ever one. */
@@ -70,6 +72,12 @@ export class LessonPanel implements vscode.Disposable {
       localResourceRoots: [this.media],
     });
     panel.webview.onDidReceiveMessage((message: Message) => this.receive(message));
+    // The event also comes when only the focus changes.
+    let visible = true;
+    panel.onDidChangeViewState(() => {
+      if (panel.visible && !visible) this.events.onVisible();
+      visible = panel.visible;
+    });
     panel.onDidDispose(() => {
       this.panel = undefined;
       this.shown = undefined;

@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { GROUPS } from '../skill/feature-trail/lib.mjs';
 import type { Group, ResolvedFeature, TrailModel } from './core/types';
 import type { Progress } from './progress';
+import { viewTitle } from './viewTitle';
 
 type Node = Group | ResolvedFeature;
 
@@ -20,8 +21,8 @@ export class FeaturesView implements vscode.TreeDataProvider<Node>, vscode.Dispo
     // when there is a message, so the message is where the error goes.
     void vscode.commands.executeCommand('setContext', 'featureTrail.state', model.state);
     this.tree.message = model.state === 'invalid' ? model.error : undefined;
-    const folders = vscode.workspace.workspaceFolders ?? [];
-    this.tree.description = folders.length > 1 ? 'first folder only' : undefined;
+    // Not the description: VS Code hides that when a container has only one view.
+    this.tree.title = viewTitle(vscode.workspace.workspaceFolders?.length ?? 0);
     this.refresh();
   }
 

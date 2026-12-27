@@ -16,6 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const panel = new LessonPanel(root, vscode.Uri.joinPath(context.extensionUri, 'media'), progress, {
     onProgress: () => view.refresh(),
     onCodeGone: () => void reload(),
+    onVisible: () => reloadSoon(),
   });
 
   let loads = 0;
@@ -54,6 +55,8 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidDeleteFiles(reloadSoon),
     vscode.workspace.onDidRenameFiles(reloadSoon),
     vscode.workspace.onDidChangeWorkspaceFolders(reloadSoon),
+    // Code is often changed outside VS Code, for example by Claude Code in a terminal.
+    vscode.window.onDidChangeWindowState(({ focused }) => focused && reloadSoon()),
     view.tree.onDidChangeVisibility(({ visible }) => visible && reloadSoon()),
   );
 
