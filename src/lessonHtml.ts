@@ -1,0 +1,192 @@
+// Draws the lesson panel as one HTML document. Lesson files come from the project, so none of
+// their text is trusted: everything goes through `esc` on its way into the page.
+import { wrapRows } from './core/layout';
+import type { Kind, Located } from './core/types';
+
+export interface StepView {
+  title: string;
+  kind: Kind;
+  explain: string;
+  example: string;
+  status: Located['status'];
+}
+
+export interface ChangeView {
+  want: string;
+  stepIndex: number;
+  note: string;
+}
+
+export interface LessonView {
+  featureId: string;
+  name: string;
+  summary: string;
+  example?: string;
+  steps: StepView[];
+  /** Index of the step being read. */
+  current: number;
+  /** Indexes of the finished steps. */
+  done: number[];
+  changes: ChangeView[];
+  stale: boolean;
+  hasLesson: boolean;
+  startStatus: Located['status'];
+  claudeFound: boolean;
+  /** What to type to create or refresh this lesson. */
+  command: string;
+}
+
+export interface RenderOptions {
+  nonce: string;
+  cssUri: string;
+  jsUri: string;
+  cspSource: string;
+}
+
+type Action = 'open' | 'prev' | 'next' | 'refresh' | 'create' | 'start' | 'copy';
+
+/** lesson.css lays a row out in this many columns. */
+const STEPS_PER_ROW = 4;
+
+export function renderLesson(view: LessonView, opts: RenderOptions): string {
+  const csp = `default-src 'none'; style-src ${esc(opts.cspSource)}; script-src 'nonce-${esc(opts.nonce)}'`;
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(view.name)}</title>
+<link rel="stylesheet" href="${esc(opts.cssUri)}">
+</head>
+<body>
+<main>
+${header(view)}
+${view.hasLesson ? lesson(view) : noLesson(view)}
+</main>
+<script nonce="${esc(opts.nonce)}" src="${esc(opts.jsUri)}"></script>
+</body>
+</html>`;
+}
+
+function header(view: LessonView): string {
+  const progress = `<p class="progress">step ${view.current + 1} of ${view.steps.length}</p>`;
+  return `<header>
+<div class="heading"><h1>${esc(view.name)}</h1>${view.hasLesson ? progress : ''}</div>
+<p>${esc(view.summary)}</p>
+${view.example ? `<p class="quiet">The example: ${esc(view.example)}</p>` : ''}
+</header>`;
+}
+
+function lesson(view: LessonView): string {
+  return [view.stale ? banner(view) : '', diagram(view), currentStep(view), commonChanges(view)].join('\n');
+}
+
+function banner(view: LessonView): string {
+  const [advice, control] = view.claudeFound
+    ? ['Refresh asks Claude to update it, in a terminal you can see.', button('refresh', 'Refresh')]
+    : ['To update it, run this command in a terminal, in your project folder.', commandToCopy(view.command)];
+  return `<section class="banner">
+<p><strong>Some of the code in this lesson has changed.</strong> ${advice}</p>
+${control}
+</section>`;
+}
+
+function diagram(view: LessonView): string {
+  const rows = wrapRows(view.steps.length, STEPS_PER_ROW).map(
+    (row) => `<div class="row">${row.map((index) => box(view, index)).join('<span class="arrow"></span>')}</div>`,
+  );
+  return `<nav class="flow" aria-label="Steps">
+${rows.join('\n<div class="turn"><span class="head"></span></div>\n')}
+</nav>`;
+}
+
+function box(view: LessonView, index: number): string {
+  const { title, kind, status } = view.steps[index];
+  const current = index === view.current;
+  const done = view.done.includes(index);
+  const missing = status === 'missing';
+  const classes = ['step', `kind-${esc(kind)}`, current && 'current', done && 'done', missing && 'missing'];
+  const label = missing ? 'code changed' : current ? 'you are here' : esc(kind);
+  return [
+    `<button class="${classes.filter(Boolean).join(' ')}" data-index="${index}"${current ? ' aria-current="step"' : ''}>`,
+    `<span class="number">${index + 1}</span> <span class="title">${esc(title)}</span> <span class="label">${label}</span>`,
+    done ? ' <span class="tick" role="img" aria-label="finished"></span>' : '',
+    '</button>',
+  ].join('');
+}
+
+function currentStep(view: LessonView): string {
+  const { title, explain, example, status } = view.steps[view.current];
+  const missing = status === 'missing';
+  return `<section>
+<h2>${esc(title)}</h2>
+${missing ? '<p class="warning">The line this step explains is no longer in the project, so it cannot be opened.</p>' : ''}
+<p>${esc(explain)}</p>
+<p class="example"><span class="quiet">Example here</span> ${esc(example)}</p>
+<div class="controls">
+${button('open', 'Open code', { primary: true, disabled: missing })}
+${button('prev', 'Previous', { disabled: view.current === 0 })}
+${button('next', 'Next', { disabled: view.current === view.steps.length - 1 })}
+</div>
+</section>`;
+}
+
+function commonChanges({ changes }: LessonView): string {
+  if (changes.length === 0) return '';
+  const items = changes.map(
+    ({ want, stepIndex, note }) => `<li>
+<button class="change" data-index="${stepIndex}"><span class="want">${esc(want)}</span> <span class="quiet">step ${stepIndex + 1}</span></button>
+<p class="quiet">${esc(note)}</p>
+</li>`,
+  );
+  return `<section>
+<h2>Common changes</h2>
+<ul>
+${items.join('\n')}
+</ul>
+</section>`;
+}
+
+function noLesson(view: LessonView): string {
+  const startMissing = view.startStatus === 'missing';
+  const start = button('start', 'Start here', { primary: true, disabled: startMissing });
+  const intro = startMissing
+    ? '<p class="warning">The code changed: the line where this feature starts is no longer in the project.</p>'
+    : '<p>Start here opens the line where this feature begins.</p>';
+  if (view.claudeFound) {
+    return `<section>
+${intro}
+<p>There is no lesson for it yet. Create lesson asks Claude to write one, in a terminal you can see.</p>
+<div class="controls">
+${start}
+${button('create', 'Create lesson')}
+</div>
+</section>`;
+  }
+  return `<section>
+${intro}
+<div class="controls">${start}</div>
+</section>
+<section>
+<h2>Create the lesson</h2>
+<p>There is no lesson for this feature yet. To create one, run this command in a terminal, in your project folder. It needs Claude Code.</p>
+${commandToCopy(view.command)}
+</section>`;
+}
+
+function commandToCopy(command: string): string {
+  return `<div class="command"><code>${esc(command)}</code>${button('copy', 'Copy')}</div>`;
+}
+
+function button(action: Action, label: string, { primary = false, disabled = false } = {}): string {
+  const classes = primary ? 'button primary' : 'button';
+  return `<button class="${classes}" data-action="${action}"${disabled ? ' disabled' : ''}>${label}</button>`;
+}
+
+const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+
+/** Makes text safe both between tags and inside a quoted attribute. */
+function esc(text: string): string {
+  return text.replace(/[&<>"']/g, (character) => ENTITIES[character]);
+}
