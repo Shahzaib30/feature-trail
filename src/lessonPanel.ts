@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { locateSnippet } from '../skill/feature-trail/lib.mjs';
 import { claudeCommand, claudeFound } from './claude';
+import { columnsFor } from './columns';
 import { findInside } from './core/inside';
 import type { Anchor, Located, ResolvedFeature, TrailModel } from './core/types';
 import { renderLesson } from './lessonHtml';
@@ -42,10 +43,11 @@ export class LessonPanel implements vscode.Disposable {
   ) {}
 
   /** Opens a feature at its first step, or brings it back at the current step if it is open already. */
-  show(resolved: ResolvedFeature): void {
+  async show(resolved: ResolvedFeature): Promise<void> {
+    if (!this.panel) await makeRoomBeside();
     const alreadyOpen = this.shown?.feature.id === resolved.feature.id;
     this.shown = resolved;
-    if (this.panel) this.panel.reveal();
+    if (this.panel) this.panel.reveal(columnsFor(this.panel.viewColumn).panel);
     else this.panel = this.createPanel();
     if (alreadyOpen) this.render();
     else this.select(0);
@@ -68,8 +70,7 @@ export class LessonPanel implements vscode.Disposable {
   }
 
   private createPanel(): vscode.WebviewPanel {
-    // Code always opens in the first column, so the second one is beside it.
-    const panel = vscode.window.createWebviewPanel('featureTrail.lesson', '', vscode.ViewColumn.Two, {
+    const panel = vscode.window.createWebviewPanel('featureTrail.lesson', '', columnsFor(undefined).panel, {
       enableScripts: true,
       localResourceRoots: [this.media],
     });
@@ -159,7 +160,7 @@ export class LessonPanel implements vscode.Disposable {
     });
   }
 
-  /** Shows a line in the first column and leaves the focus where it is. */
+  /** Shows a line beside the panel and leaves the focus where it is. */
   private async openCode(anchor?: Anchor & Located): Promise<void> {
     const opening = ++this.openings;
     this.clearHighlight();
@@ -182,7 +183,7 @@ export class LessonPanel implements vscode.Disposable {
       const start = new vscode.Position(line - 1, 0);
       const range = new vscode.Range(start, start);
       const editor = await vscode.window.showTextDocument(document, {
-        viewColumn: vscode.ViewColumn.One,
+        viewColumn: columnsFor(this.panel?.viewColumn).code,
         preserveFocus: true,
         selection: range,
       });
@@ -209,6 +210,16 @@ export class LessonPanel implements vscode.Disposable {
     this.highlight?.dispose();
     this.highlight = undefined;
   }
+}
+
+/**
+ * VS Code ignores the column of a new webview panel while the window has only one, empty editor
+ * group. The panel would land in the first group, so in that case the second one is made here.
+ */
+async function makeRoomBeside(): Promise<void> {
+  const groups = vscode.window.tabGroups.all;
+  if (groups.length !== 1 || groups[0].tabs.length > 0) return;
+  await vscode.commands.executeCommand('vscode.setEditorLayout', { orientation: 0, groups: [{}, {}] });
 }
 
 const inform = (message: string) => void vscode.window.showInformationMessage(withoutLinks(message));
