@@ -5,6 +5,17 @@
   "publisher": "shahzaib30",
   "version": "0.1.0",
   "license": "MIT",
+  "categories": [
+    "Education",
+    "Other"
+  ],
+  "keywords": [
+    "learning",
+    "lessons",
+    "walkthrough",
+    "onboarding",
+    "claude code"
+  ],
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -108,7 +119,7 @@
   "scripts": {
     "test": "vitest run",
     "build": "node esbuild.mjs",
-    "package": "vsce package"
+    "package": "vsce package --allow-missing-repository"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
