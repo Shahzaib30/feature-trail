@@ -158,6 +158,33 @@ describe('without a lesson', () => {
   });
 });
 
+describe('with a broken lesson file', () => {
+  const lessonError = 'lessons/login.json: not valid JSON';
+
+  it('shows the problem, keeps Start here and offers Refresh', () => {
+    const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError }), opts);
+    expect(html).toContain(lessonError);
+    expect(html).not.toContain('no lesson for');
+    expect(tag(html, 'data-action="start"')).not.toContain('disabled');
+    expect(html).toContain('data-action="refresh"');
+    expect(html).not.toContain('data-action="create"');
+  });
+
+  it('gives the command to copy instead of Refresh when claude is not found', () => {
+    const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError, claudeFound: false }), opts);
+    expect(html).toContain(lessonError);
+    expect(html).not.toContain('no lesson for');
+    expect(html).toContain('data-action="copy"');
+    expect(html).not.toContain('data-action="refresh"');
+  });
+
+  it('escapes the problem', () => {
+    const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError: '<img src=x>' }), opts);
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img src=x&gt;');
+  });
+});
+
 describe('safety', () => {
   it('escapes tags in step text', () => {
     const html = renderLesson(view({ title: '<script>alert(1)</script>', explain: '<img src=x onerror=1>' }), opts);

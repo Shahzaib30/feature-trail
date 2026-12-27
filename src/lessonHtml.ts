@@ -30,6 +30,8 @@ export interface LessonView {
   changes: ChangeView[];
   stale: boolean;
   hasLesson: boolean;
+  /** Why the lesson file could not be used. Only set when `hasLesson` is false. */
+  lessonError?: string;
   startStatus: Located['status'];
   claudeFound: boolean;
   /** What to type to create or refresh this lesson. */
@@ -154,23 +156,36 @@ function noLesson(view: LessonView): string {
   const intro = startMissing
     ? '<p class="warning">The code changed: the line where this feature starts is no longer in the project.</p>'
     : '<p>Start here opens the line where this feature begins.</p>';
+  const broken = view.lessonError !== undefined;
+  const problem = broken ? `<p class="warning">The lesson cannot be shown. ${esc(view.lessonError ?? '')}</p>` : '';
   if (view.claudeFound) {
+    const [advice, control] = broken
+      ? ['Refresh asks Claude to write it again, in a terminal you can see.', button('refresh', 'Refresh')]
+      : [
+          'There is no lesson for it yet. Create lesson asks Claude to write one, in a terminal you can see.',
+          button('create', 'Create lesson'),
+        ];
     return `<section>
 ${intro}
-<p>There is no lesson for it yet. Create lesson asks Claude to write one, in a terminal you can see.</p>
+${problem}
+<p>${advice}</p>
 <div class="controls">
 ${start}
-${button('create', 'Create lesson')}
+${control}
 </div>
 </section>`;
   }
+  const [heading, advice] = broken
+    ? ['Write the lesson again', 'To replace the lesson file']
+    : ['Create the lesson', 'There is no lesson for this feature yet. To create one'];
   return `<section>
 ${intro}
 <div class="controls">${start}</div>
 </section>
 <section>
-<h2>Create the lesson</h2>
-<p>There is no lesson for this feature yet. To create one, run this command in a terminal, in your project folder. It needs Claude Code.</p>
+<h2>${heading}</h2>
+${problem}
+<p>${advice}, run this command in a terminal, in your project folder. It needs Claude Code.</p>
 ${commandToCopy(view.command)}
 </section>`;
 }

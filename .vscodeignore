@@ -1,0 +1,8 @@
+# Leave everything out except what the extension needs when installed.
+**
+!dist/extension.js
+!media/**
+!skill/feature-trail/**
+!package.json
+!README.md
+!LICENSE.txt
