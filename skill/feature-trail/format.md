@@ -68,7 +68,7 @@ Each change:
 - `file` is relative to the project root, with forward slashes on every system. It cannot start with `/` or a drive letter, or contain `..`.
 - `line` is the line number in the file, counting from 1.
 - `snippet` is the text of that one line without its indentation, or the beginning of it, at most 120 characters. It must start where the line's text starts; a piece from the middle does not match. Copy it exactly, and escape `"` and `\` as JSON requires.
-- Choose a line whose text appears only once in the file. When code moves, the extension finds the line again by its snippet, so `}`, `try {` or `return;` would lead to the wrong place.
+- A line matches when it starts with the snippet, after its leading spaces. Make the snippet long enough that no other line in the file starts with it. When code moves, the extension finds the line again by its snippet, so `}`, `try {` or `return;` would lead to the wrong place.
 
 ## Step kinds
 
@@ -92,6 +92,7 @@ Problems are printed as `<file>: <problem>`. Fix the ones in files you wrote in 
 | `snippet is not on line 12 of store.js (found on line 14)` | Open the file. If line 14 is the code you mean, correct `line`; otherwise choose a snippet that appears once. |
 | `snippet is not on line 12 of store.js` | The text is nowhere in the file. Read the file and copy the line again. If the code is not there, your trace is wrong from this step on; trace it again and rewrite the step, including its text. |
 | `store.js does not exist` | Correct the path. If the file is really gone, trace the code again and rewrite the step, including its text. |
+| `store.js cannot be read` or `store.js is larger than 5 MB` | The extension cannot open it either. Correct the path if it is wrong; otherwise point the step at a different file. |
 | `not valid JSON` | Usually an unescaped `"` or a comma after the last item. |
 | `steps[2].kind: must be one of ...` | The named field breaks a rule above. Counting starts at 0, so `steps[2]` is the third step. |
 

@@ -20,6 +20,8 @@ Feature Trail is installed from a .vsix file, which is a packaged VS Code extens
 code --install-extension feature-trail-0.1.0.vsix
 ```
 
+Or do it inside VS Code: open the Extensions view (the icon with the small squares in the bar at the side), click the **...** menu at its top, choose **Install from VSIX...** and pick the file.
+
 If you have the source code of Feature Trail but no .vsix file, make one first. Run this in the source folder:
 
 ```
@@ -30,14 +32,22 @@ npm install && npm run build && npm run package
 
 Open your project folder in VS Code and click the Feature Trail icon in the bar at the side of the window.
 
+Feature Trail stays off in a folder you have not told VS Code to trust. VS Code calls this Restricted Mode.
+
 1. **Install the Claude skill.** A skill is a set of instructions that teaches Claude Code a new task. Click **1. Install the Claude skill** and confirm. It is copied to `~/.claude/skills/feature-trail` (`~` means your home folder).
 2. **Create the feature list.** Click **2. Create the feature list**. A terminal opens and Claude Code reads your project and writes the list.
+
+Claude Code may ask for your permission in the terminal before it writes files or runs the check. Look at the terminal and answer, or it will keep waiting. The same can happen each time it writes a lesson.
 
 When Claude Code is done, the features appear in the side bar.
 
 ## The three commands
 
-Feature Trail's buttons can type the first list command and the one-feature command for you. To update the list or to use `all`, type the command yourself inside Claude Code, started in your project folder.
+Feature Trail can type two of these commands for you. **Create the feature list** types `/feature-trail`. **Create lesson** and **Refresh**, which you find inside a feature, type the command for that one feature.
+
+To update the list later, open the Command Palette (the search box for VS Code commands, Ctrl+Shift+P, or Cmd+Shift+P on a Mac) and choose **Feature Trail: Create Feature List**. It creates the list or updates the one you have.
+
+You can also type any of the commands yourself, and `/feature-trail all` has no button. Start Claude Code first: open a terminal in your project folder (in VS Code: the **Terminal** menu, then **New Terminal**), type `claude` and press Enter. Then type the command.
 
 | Command | What it does |
 | --- | --- |
@@ -51,7 +61,14 @@ Click a feature in the list. If it has no lesson yet, **Start here** opens the l
 
 In a lesson, click a box in the diagram, or use **Previous** and **Next** (or the left and right arrow keys). The line of code for that step is highlighted. **Common changes** shows which step to edit for typical small changes.
 
-A tick in the list means you have read every step of that lesson. A warning sign means some of the code has changed since the lesson was written. Click **Refresh** inside the lesson to have Claude Code write it again.
+A tick in the list means you have read every step of that lesson.
+
+A warning mark means that a line the lesson points at is gone. Click **Refresh** inside the lesson to have Claude Code write it again. No warning does not mean the lesson is still right.
+
+You can also see the warning mark in two other cases:
+
+- A feature with no lesson, when the line where it starts is gone. Update the list to correct it.
+- A lesson file that cannot be shown. Click the feature to see why.
 
 ## What it costs
 
