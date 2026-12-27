@@ -62,6 +62,8 @@ export interface ResolvedFeature {
   start: Located;
   lesson?: ResolvedLesson;
   lessonError?: string;
+  /** The lesson could not be used because its format is newer than this version knows. */
+  lessonNewer?: boolean;
   stale: boolean;
 }
 

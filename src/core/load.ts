@@ -2,11 +2,17 @@
 // it ends up in the model, so the views can say what is wrong.
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { locateSnippet, validateIndex, validateLesson, type Result } from '../../skill/feature-trail/lib.mjs';
+import {
+  locateSnippet,
+  MAX_BYTES,
+  parseJson,
+  validateIndex,
+  validateLesson,
+  type Result,
+} from '../../skill/feature-trail/lib.mjs';
 import type { Anchor, Feature, Located, ResolvedFeature, TrailModel } from './types';
 
 const FOLDER = '.featuretrail';
-const MAX_BYTES = 5 * 1024 * 1024;
 
 type Problem = 'does not exist' | 'larger than 5 MB' | 'cannot be read';
 type FileText = { text: string } | { problem: Problem };
@@ -38,8 +44,13 @@ async function resolveFeature(root: string, feature: Feature, readSource: ReadSo
   const resolved: ResolvedFeature = { feature, start, stale: start.status === 'missing' };
   if (feature.lesson === undefined) return resolved;
 
-  const lesson = await readJson(root, `${FOLDER}/${feature.lesson}`, validateLesson);
-  if ('error' in lesson) return { ...resolved, lessonError: lesson.error };
+  const path = `${FOLDER}/${feature.lesson}`;
+  const lesson = await readJson(root, path, validateLesson);
+  if ('error' in lesson) return { ...resolved, lessonError: lesson.error, lessonNewer: lesson.newer };
+  const { id } = lesson.value;
+  if (id !== feature.id) {
+    return { ...resolved, lessonError: `${path}: id "${id}" does not match feature "${feature.id}"` };
+  }
 
   const steps = await Promise.all(
     lesson.value.steps.map(async (step) => ({ ...step, ...(await locate(step, readSource)) })),
@@ -61,7 +72,7 @@ async function readJson<T>(root: string, path: string, validate: (data: unknown)
   if ('problem' in file) return { error: `${path}: ${file.problem}`, problem: file.problem };
   let data: unknown;
   try {
-    data = JSON.parse(file.text);
+    data = parseJson(file.text);
   } catch {
     return { error: `${path}: not valid JSON` };
   }

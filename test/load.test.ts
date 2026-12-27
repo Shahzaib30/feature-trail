@@ -106,6 +106,15 @@ describe('loadTrail', () => {
     );
   });
 
+  it('reports a lesson whose id differs from its feature', async () => {
+    editJson(LESSON, (lesson) => (lesson.id = 'x'));
+    const [addNote] = (await loadTrail(copy)).features;
+    expect(addNote.lesson).toBeUndefined();
+    expect(addNote.lessonError).toBe(
+      '.featuretrail/lessons/add-note.json: id "x" does not match feature "add-note"',
+    );
+  });
+
   it('names a lesson file that does not exist', async () => {
     rmSync(join(copy, LESSON));
     const [addNote] = (await loadTrail(copy)).features;
@@ -118,6 +127,21 @@ describe('loadTrail', () => {
     const m = await loadTrail(copy);
     expect(m.state).toBe('ok');
     expect(m.features[0].lessonError).toMatch(/add-note\.json: .*update Feature Trail/);
+    expect(m.features[0].lessonNewer).toBe(true);
+  });
+
+  it('does not call a lesson newer when something else is wrong with it', async () => {
+    put(LESSON, '{');
+    expect((await loadTrail(copy)).features[0].lessonNewer).toBeFalsy();
+  });
+
+  it('skips a byte order mark at the start of a file', async () => {
+    put(INDEX, '\u{FEFF}' + read(INDEX));
+    put(LESSON, '\u{FEFF}' + read(LESSON));
+    const m = await loadTrail(copy);
+    expect(m.state).toBe('ok');
+    expect(m.features[0].lessonError).toBeUndefined();
+    expect(m.features[0].lesson!.steps).toHaveLength(5);
   });
 
   it('reports a newer index', async () => {

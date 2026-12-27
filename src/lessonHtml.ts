@@ -32,6 +32,8 @@ export interface LessonView {
   hasLesson: boolean;
   /** Why the lesson file could not be used. Only set when `hasLesson` is false. */
   lessonError?: string;
+  /** The lesson file is in a newer format, so only a newer version of Feature Trail can show it. */
+  lessonNewer: boolean;
   startStatus: Located['status'];
   claudeFound: boolean;
   /** What to type to create or refresh this lesson. */
@@ -158,6 +160,14 @@ function noLesson(view: LessonView): string {
     : '<p>Start here opens the line where this feature begins.</p>';
   const broken = view.lessonError !== undefined;
   const problem = broken ? `<p class="warning">The lesson cannot be shown. ${esc(view.lessonError ?? '')}</p>` : '';
+  if (view.lessonNewer) {
+    // Writing the lesson again would replace it with one in the old format.
+    return `<section>
+${intro}
+${problem}
+<div class="controls">${start}</div>
+</section>`;
+  }
   if (view.claudeFound) {
     const [advice, control] = broken
       ? ['Refresh asks Claude to write it again, in a terminal you can see.', button('refresh', 'Refresh')]

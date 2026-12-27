@@ -34,6 +34,7 @@ function view({ steps = 5, title, explain, status = {}, ...rest }: Options = {})
     changes: [{ want: 'Change the error message', stepIndex: 2, note: 'Edit the catch block.' }],
     stale: false,
     hasLesson: true,
+    lessonNewer: false,
     startStatus: 'exact',
     claudeFound: true,
     command: 'claude "/feature-trail login"',
@@ -182,6 +183,18 @@ describe('with a broken lesson file', () => {
     const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError: '<img src=x>' }), opts);
     expect(html).not.toContain('<img');
     expect(html).toContain('&lt;img src=x&gt;');
+  });
+});
+
+describe('with a lesson in a newer format', () => {
+  const lessonError = 'lessons/login.json: version: 2 is newer than this version of Feature Trail; update Feature Trail';
+
+  it.each([true, false])('asks for an update and offers no way to write it again (claude found: %s)', (claudeFound) => {
+    const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError, lessonNewer: true, claudeFound }), opts);
+    expect(html).toContain('update Feature Trail');
+    expect(tag(html, 'data-action="start"')).not.toContain('disabled');
+    for (const action of ['refresh', 'create', 'copy']) expect(html).not.toContain(`data-action="${action}"`);
+    expect(html).not.toContain('/feature-trail login');
   });
 });
 

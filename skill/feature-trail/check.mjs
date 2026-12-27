@@ -1,9 +1,9 @@
 // Checks that the files in .featuretrail/ are valid and point at real lines.
 // Usage: node check.mjs [project root]
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { locateSnippet, validateIndex, validateLesson } from './lib.mjs';
+import { locateSnippet, MAX_BYTES, parseJson, validateIndex, validateLesson } from './lib.mjs';
 
 /** @typedef {import('../../src/core/types').Anchor} Anchor */
 
@@ -61,14 +61,14 @@ export function runCheck(root) {
  * @returns {T | undefined}
  */
 function readJson(root, path, validate, problems) {
-  const text = readText(root, path);
-  if (text === undefined) {
-    problems.push(`${path} does not exist`);
+  const source = readText(root, path);
+  if ('problem' in source) {
+    problems.push(`${path} ${source.problem}`);
     return;
   }
   let data;
   try {
-    data = JSON.parse(text);
+    data = parseJson(source.text);
   } catch {
     problems.push(`${path}: not valid JSON`);
     return;
@@ -86,29 +86,33 @@ function readJson(root, path, validate, problems) {
  * @param {string[]} problems
  */
 function checkAnchor(root, { file, line, snippet }, where, problems) {
-  const text = readText(root, file);
-  if (text === undefined) {
-    problems.push(`${where}: ${file} does not exist`);
+  const source = readText(root, file);
+  if ('problem' in source) {
+    problems.push(`${where}: ${file} ${source.problem}`);
     return;
   }
-  const found = locateSnippet(text, line, snippet);
+  const found = locateSnippet(source.text, line, snippet);
   if (found.status === 'exact') return;
   const hint = found.status === 'moved' ? ` (found on line ${found.line})` : '';
   problems.push(`${where}: snippet is not on line ${line} of ${file}${hint}`);
 }
 
 /**
+ * Reads what the extension reads and nothing else: it shows a step in any other file as changed.
  * @param {string} root
  * @param {string} path
- * @returns {string | undefined} undefined when there is no file to read
+ * @returns {{ text: string } | { problem: string }} `problem` completes a sentence that starts with the path
  */
 function readText(root, path) {
   try {
-    return readFileSync(join(root, path), 'utf8');
+    const fullPath = join(root, path);
+    const info = statSync(fullPath);
+    if (!info.isFile()) return { problem: 'cannot be read' };
+    if (info.size > MAX_BYTES) return { problem: 'is larger than 5 MB' };
+    return { text: readFileSync(fullPath, 'utf8') };
   } catch (error) {
     const { code } = /** @type {NodeJS.ErrnoException} */ (error);
-    if (code === 'ENOENT' || code === 'ENOTDIR' || code === 'EISDIR') return undefined;
-    throw error;
+    return { problem: code === 'ENOENT' || code === 'ENOTDIR' ? 'does not exist' : 'cannot be read' };
   }
 }
 

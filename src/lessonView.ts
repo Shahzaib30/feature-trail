@@ -5,7 +5,7 @@ import type { LessonView } from './lessonHtml';
 export type PanelState = Pick<LessonView, 'current' | 'done' | 'claudeFound' | 'command'>;
 
 export function toLessonView(resolved: ResolvedFeature, state: PanelState): LessonView {
-  const { feature, start, lesson, lessonError, stale } = resolved;
+  const { feature, start, lesson, lessonError, lessonNewer, stale } = resolved;
   const steps = lesson?.steps ?? [];
   const changes = lesson?.lesson.changes ?? [];
   return {
@@ -22,6 +22,7 @@ export function toLessonView(resolved: ResolvedFeature, state: PanelState): Less
     stale,
     hasLesson: lesson !== undefined,
     lessonError,
+    lessonNewer: lessonNewer ?? false,
     startStatus: start.status,
     ...state,
     current: clampStep(state.current, steps.length),

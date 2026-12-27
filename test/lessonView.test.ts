@@ -81,7 +81,12 @@ describe('toLessonView', () => {
     expect(none).toMatchObject({ hasLesson: false, steps: [], changes: [], current: 0 });
     expect(none.lessonError).toBeUndefined();
     const broken = toLessonView(resolved({ lesson: undefined, lessonError: 'login.json: not valid JSON' }), state);
-    expect(broken).toMatchObject({ hasLesson: false, lessonError: 'login.json: not valid JSON' });
+    expect(broken).toMatchObject({ hasLesson: false, lessonError: 'login.json: not valid JSON', lessonNewer: false });
+  });
+
+  it('tells a lesson in a newer format apart from a broken one', () => {
+    const newer = { lesson: undefined, lessonError: 'login.json: update Feature Trail', lessonNewer: true };
+    expect(toLessonView(resolved(newer), state)).toMatchObject({ hasLesson: false, lessonNewer: true });
   });
 });
 

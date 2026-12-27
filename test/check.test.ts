@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -47,6 +47,13 @@ describe('runCheck', () => {
     expect(runCheck(copy).problems[0]).toMatch(/index\.json: not valid JSON/);
   });
 
+  it('skips a byte order mark at the start of a file', () => {
+    for (const path of [join(copy, '.featuretrail/index.json'), lessonPath()]) {
+      writeFileSync(path, '\u{FEFF}' + readFileSync(path, 'utf8'));
+    }
+    expect(runCheck(copy).summary).toBe('OK: 3 features, 1 lesson');
+  });
+
   it('reports what the validator finds, naming the file', () => {
     editLesson((lesson) => (lesson.steps[0].kind = 'button'));
     expect(runCheck(copy).problems[0]).toMatch(/lessons\/add-note\.json: steps\[0\]\.kind: must be one of/);
@@ -76,6 +83,43 @@ describe('runCheck', () => {
   });
 });
 
+describe('files that cannot be read', () => {
+  const store = () => join(copy, 'store.js');
+
+  it('reports a file name that no system accepts', () => {
+    editLesson((lesson) => (lesson.steps[3].file = 'store\0.js'));
+    expect(runCheck(copy).problems).toEqual([
+      '.featuretrail/lessons/add-note.json: step s4: store\0.js cannot be read',
+    ]);
+  });
+
+  it('reports a folder in place of a source file', () => {
+    rmSync(store());
+    mkdirSync(store());
+    expect(runCheck(copy).problems).toContain(
+      '.featuretrail/lessons/add-note.json: step s4: store.js cannot be read',
+    );
+  });
+
+  it('reports a source file over 5 MB, which the extension does not read', () => {
+    writeFileSync(store(), readFileSync(store(), 'utf8') + ' '.repeat(6 * 1024 * 1024));
+    expect(runCheck(copy).problems).toContain(
+      '.featuretrail/lessons/add-note.json: step s4: store.js is larger than 5 MB',
+    );
+  });
+
+  it.skipIf(process.getuid?.() === 0)('reports a source file without read permission', () => {
+    chmodSync(store(), 0);
+    expect(runCheck(copy).problems.join()).toMatch(/step s4: store\.js cannot be read/);
+  });
+
+  it('reports a folder in place of the list', () => {
+    rmSync(join(copy, '.featuretrail/index.json'));
+    mkdirSync(join(copy, '.featuretrail/index.json'));
+    expect(runCheck(copy).problems).toEqual(['.featuretrail/index.json cannot be read']);
+  });
+});
+
 describe('command line', () => {
   it('prints the summary for a good project', () => {
     expect(execFileSync('node', [script, copy], { encoding: 'utf8' })).toBe('OK: 3 features, 1 lesson\n');
@@ -91,5 +135,13 @@ describe('command line', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toMatch(/\.featuretrail\/index\.json: .*store\.js does not exist/);
     expect(result.stdout).not.toMatch(/OK:/);
+  });
+
+  it('prints a problem line instead of failing on a file it cannot read', () => {
+    editLesson((lesson) => (lesson.steps[3].file = 'store\0.js'));
+    const result = spawnSync('node', [script, copy], { encoding: 'utf8' });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('.featuretrail/lessons/add-note.json: step s4: store\0.js cannot be read\n');
+    expect(result.stderr).toBe('');
   });
 });

@@ -28,8 +28,20 @@ export const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 // "/feature-trail all" means every feature, so no single feature can be called that.
 const RESERVED_ID = 'all';
 
+/** Larger files are not read, by the checker or by the extension. */
+export const MAX_BYTES = 5 * 1024 * 1024;
+
 const MAX_SNIPPET = 120;
 const MAX_STEPS = 12;
+
+/**
+ * `JSON.parse`, except that a byte order mark at the start is skipped. Some Windows editors add one.
+ * @param {string} text
+ * @returns {unknown}
+ */
+export function parseJson(text) {
+  return JSON.parse(text.startsWith('\u{FEFF}') ? text.slice(1) : text);
+}
 
 /**
  * @param {unknown} data
