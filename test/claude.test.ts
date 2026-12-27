@@ -23,7 +23,7 @@ describe('claudeCommand', () => {
 
 describe('findOnPath', () => {
   it('returns the first folder on the path that has the program', () => {
-    expect(findOnPath('claude', '/a:/b', 'linux', (p) => p === '/b/claude')).toBe('/b/claude');
+    expect(findOnPath('claude', '/a:/b', 'linux', (p) => p === '/a/claude' || p === '/b/claude')).toBe('/a/claude');
   });
 
   it('tries .cmd and .exe on Windows', () => {

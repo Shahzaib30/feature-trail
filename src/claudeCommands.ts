@@ -42,9 +42,8 @@ export function registerClaudeCommands(extensionUri: vscode.Uri, root: string | 
       }
       return;
     }
-    const terminal =
-      vscode.window.terminals.find(({ name, exitStatus }) => name === TERMINAL_NAME && exitStatus === undefined) ??
-      vscode.window.createTerminal({ name: TERMINAL_NAME, cwd: root });
+    // Always a new one: in an old terminal Claude may still be running, or the shell may have left the project.
+    const terminal = vscode.window.createTerminal({ name: TERMINAL_NAME, cwd: root });
     terminal.show();
     terminal.sendText(command, true);
   }
