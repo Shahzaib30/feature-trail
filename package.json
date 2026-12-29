@@ -1,0 +1,141 @@
+{
+  "name": "feature-trail",
+  "displayName": "Feature Trail",
+  "description": "Guided lessons that show where each feature of a project lives in its code.",
+  "publisher": "shahzaib30",
+  "version": "0.1.0",
+  "license": "MIT",
+  "categories": [
+    "Education",
+    "Other"
+  ],
+  "keywords": [
+    "learning",
+    "lessons",
+    "walkthrough",
+    "onboarding",
+    "claude code"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "workspaceContains:.featuretrail/index.json",
+    "onView:featureTrail.features"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "featureTrail",
+          "title": "Feature Trail",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "featureTrail": [
+        {
+          "id": "featureTrail.features",
+          "name": "Features"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "featureTrail.features",
+        "when": "workbenchState == empty",
+        "contents": "Open a project folder to see its features."
+      },
+      {
+        "view": "featureTrail.features",
+        "when": "workbenchState != empty && featureTrail.state == none",
+        "contents": "This project has no feature list yet.\n\nFeature Trail shows the features of a project and a guided lesson for each one. Claude Code writes them with the /feature-trail skill.\n\n[1. Install the Claude skill](command:featureTrail.installSkill)\n[2. Create the feature list](command:featureTrail.createList)"
+      },
+      {
+        "view": "featureTrail.features",
+        "when": "featureTrail.state == newer",
+        "contents": "This feature list was made for a newer version. To open it, update Feature Trail."
+      }
+    ],
+    "commands": [
+      {
+        "command": "featureTrail.refresh",
+        "title": "Refresh",
+        "category": "Feature Trail",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "featureTrail.openFeature",
+        "title": "Open Lesson",
+        "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.startHere",
+        "title": "Start Here",
+        "category": "Feature Trail",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "featureTrail.installSkill",
+        "title": "Install Claude Skill",
+        "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.createList",
+        "title": "Create Feature List",
+        "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.createLesson",
+        "title": "Create Lesson",
+        "category": "Feature Trail"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "featureTrail.refresh",
+          "when": "view == featureTrail.features",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "featureTrail.startHere",
+          "when": "view == featureTrail.features && viewItem == feature",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "featureTrail.openFeature",
+          "when": "false"
+        },
+        {
+          "command": "featureTrail.startHere",
+          "when": "false"
+        },
+        {
+          "command": "featureTrail.createLesson",
+          "when": "false"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "vitest run",
+    "build": "node esbuild.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

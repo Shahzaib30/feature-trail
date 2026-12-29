@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "features": [
+    {
+      "id": "add-note",
+      "name": "Add a note",
+      "summary": "Type a note, press Add, and it is saved and shown in the list.",
+      "group": "Features",
+      "start": {
+        "file": "public/app.js",
+        "line": 18,
+        "snippet": "form.addEventListener('submit'"
+      },
+      "lesson": "lessons/add-note.json"
+    },
+    {
+      "id": "list-notes",
+      "name": "Show the notes",
+      "summary": "Shows every saved note when the page opens.",
+      "group": "Features",
+      "start": {
+        "file": "public/app.js",
+        "line": 6,
+        "snippet": "async function showNotes()"
+      }
+    },
+    {
+      "id": "notes-file",
+      "name": "Notes file",
+      "summary": "Keeps the notes in a file so they are still there after a restart.",
+      "group": "Behind the scenes",
+      "start": {
+        "file": "store.js",
+        "line": 7,
+        "snippet": "function all()"
+      }
+    }
+  ]
+}

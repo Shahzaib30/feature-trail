@@ -56,7 +56,7 @@ Commands the user types in Claude Code:
 
 - `/feature-trail`: study the project and write the feature list (`index.json`) with a Start here point for each feature. Does not write lessons.
 - `/feature-trail <feature>`: write or refresh the lesson for one feature.
-- `/feature-trail all`: write lessons for every feature.
+- `/feature-trail all`: write a lesson for every feature that has none, and rewrite each lesson the checker finds a problem in. Lessons that already pass are skipped, to save Claude usage; `/feature-trail <feature>` rewrites one on purpose.
 
 Rules the skill gives Claude:
 

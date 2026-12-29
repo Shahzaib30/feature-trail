@@ -1,0 +1,453 @@
+/* The lesson panel. Every colour and font comes from the VS Code theme. */
+
+:root {
+  --gap: 32px;
+  --line: color-mix(in srgb, var(--vscode-descriptionForeground) 65%, var(--vscode-editor-background));
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--vscode-editor-background);
+  color: var(--vscode-foreground);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 32px 32px 56px;
+}
+
+section,
+.flow {
+  margin-top: 32px;
+}
+
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.7em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+p {
+  max-width: 68ch;
+  margin-top: 8px;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder);
+  outline-offset: 2px;
+}
+
+.quiet,
+.progress {
+  color: var(--vscode-descriptionForeground);
+}
+
+/* The warning colour is too pale for text in light themes, so it goes on a dot beside the words. */
+.warning::before,
+.missing .label::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--vscode-editorWarning-foreground);
+  content: '';
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heading h1 {
+  min-width: 0;
+}
+
+.progress {
+  flex: none;
+  margin: 0;
+}
+
+/* Step boxes */
+
+.kind-entry {
+  --kind: var(--vscode-charts-green);
+}
+
+.kind-screen {
+  --kind: var(--vscode-charts-blue);
+}
+
+.kind-logic {
+  --kind: var(--vscode-charts-purple);
+}
+
+.kind-data {
+  --kind: var(--vscode-charts-orange);
+}
+
+.kind-external {
+  --kind: var(--vscode-charts-yellow);
+}
+
+.kind-output {
+  --kind: var(--vscode-charts-red);
+}
+
+.step {
+  display: grid;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid color-mix(in srgb, var(--kind) 50%, var(--vscode-editor-background));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 7%, var(--vscode-editor-background));
+  color: var(--vscode-foreground);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.step:hover {
+  background: color-mix(in srgb, var(--kind) 14%, var(--vscode-editor-background));
+}
+
+.step.missing {
+  border-color: var(--vscode-editorWarning-foreground);
+  border-style: dashed;
+}
+
+/* The inner ring thickens the border without moving anything when the current step changes. */
+.step.current {
+  border-color: var(--kind);
+  background: color-mix(in srgb, var(--kind) 18%, var(--vscode-editor-background));
+  box-shadow: inset 0 0 0 1px var(--kind);
+}
+
+.step.current.missing {
+  border-color: var(--vscode-editorWarning-foreground);
+  box-shadow: inset 0 0 0 1px var(--vscode-editorWarning-foreground);
+}
+
+.number {
+  grid-area: number;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--kind) 28%, var(--vscode-editor-background));
+  font-size: 0.92em;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+}
+
+.title {
+  grid-area: title;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.label {
+  grid-area: label;
+  color: var(--vscode-descriptionForeground);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+.current .label,
+.missing .label {
+  color: var(--vscode-foreground);
+}
+
+.tick {
+  grid-area: tick;
+  width: 6px;
+  height: 11px;
+  margin: 0 4px 3px;
+  border: solid var(--vscode-foreground);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* Arrows: a line, and a head made of two sides of a turned square */
+
+.arrow,
+.turn {
+  position: relative;
+}
+
+.arrow::before,
+.turn::before,
+.turn::after {
+  position: absolute;
+  border: 0 solid var(--line);
+  content: '';
+}
+
+.arrow::after,
+.head {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border: solid var(--line);
+  border-width: 2px 2px 0 0;
+  content: '';
+}
+
+/* Wide: rows of four, and a line that turns back to the start of the next row */
+@media (min-width: 641px) {
+  .flow {
+    --first-column: calc((100% - 3 * var(--gap)) / 8);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, var(--gap) minmax(0, 1fr));
+  }
+
+  .step {
+    grid-template: 'number tick' auto 'title title' 1fr 'label label' auto / minmax(0, 1fr) auto;
+    align-items: start;
+    row-gap: 8px;
+  }
+
+  .tick {
+    margin-top: 4px;
+  }
+
+  .arrow::before {
+    top: calc(50% - 1px);
+    right: 7px;
+    left: 6px;
+    border-top-width: 2px;
+  }
+
+  .arrow::after {
+    top: calc(50% - 4px);
+    right: 7px;
+    transform: rotate(45deg);
+  }
+
+  .turn {
+    height: 40px;
+  }
+
+  .turn::before {
+    top: 6px;
+    right: calc(var(--first-column) - 1px);
+    bottom: calc(50% - 1px);
+    left: 50%;
+    border-width: 0 2px 2px 0;
+    border-bottom-right-radius: 10px;
+  }
+
+  .turn::after {
+    top: calc(50% - 1px);
+    right: 50%;
+    bottom: 7px;
+    left: calc(var(--first-column) - 1px);
+    border-width: 2px 0 0 2px;
+    border-top-left-radius: 10px;
+  }
+
+  .head {
+    bottom: 7px;
+    left: calc(var(--first-column) - 4px);
+    transform: rotate(135deg);
+  }
+}
+
+/* Narrow: one trail from top to bottom, with the arrows under the step numbers */
+@media (max-width: 640px) {
+  main {
+    padding: 24px 20px 40px;
+  }
+
+  section,
+  .flow {
+    margin-top: 24px;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .step {
+    grid-template: 'number title label tick' auto / auto minmax(0, 1fr) auto auto;
+    gap: 10px;
+    padding: 7px 11px;
+  }
+
+  .arrow,
+  .turn {
+    height: 18px;
+  }
+
+  .arrow::before,
+  .turn::before {
+    top: 2px;
+    bottom: 3px;
+    left: 23px;
+    border-left-width: 2px;
+  }
+
+  .arrow::after,
+  .head {
+    bottom: 3px;
+    left: 20px;
+    transform: rotate(135deg);
+  }
+}
+
+/* The current step */
+
+.example {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--vscode-textCodeBlock-background);
+}
+
+.example .quiet {
+  display: block;
+  font-size: 0.92em;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.button {
+  padding: 5px 14px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 6px;
+  background: var(--vscode-button-secondaryBackground);
+  color: var(--vscode-button-secondaryForeground);
+}
+
+.button:hover {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.button.primary {
+  background: var(--vscode-button-background);
+  color: var(--vscode-button-foreground);
+}
+
+.button.primary:hover {
+  background: var(--vscode-button-hoverBackground);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Common changes */
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  margin-top: 16px;
+}
+
+li p {
+  margin-top: 2px;
+}
+
+.change {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.want {
+  margin-right: 6px;
+  color: var(--vscode-textLink-foreground);
+}
+
+.change:hover .want {
+  color: var(--vscode-textLink-activeForeground);
+  text-decoration: underline;
+}
+
+/* Out of date, and commands to copy */
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--vscode-editorWarning-foreground);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--vscode-editorWarning-foreground) 8%, var(--vscode-editor-background));
+}
+
+.banner p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.banner .command {
+  margin-top: 0;
+}
+
+.command {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+code {
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--vscode-textCodeBlock-background);
+  font-family: var(--vscode-editor-font-family);
+  user-select: all;
+}

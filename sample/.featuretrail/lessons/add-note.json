@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "id": "add-note",
+  "name": "Add a note",
+  "summary": "Type a note, press Add, and it is saved and shown in the list.",
+  "example": "A user types 'Buy milk' and presses Add.",
+  "steps": [
+    {
+      "id": "s1",
+      "title": "Press Add",
+      "kind": "screen",
+      "file": "public/app.js",
+      "line": 18,
+      "snippet": "form.addEventListener('submit'",
+      "explain": "This code runs when you press Add. It stops the page from reloading and sends your note to the server, the program that keeps the notes and answers the page.",
+      "example": "The text box holds 'Buy milk'."
+    },
+    {
+      "id": "s2",
+      "title": "The server gets the note",
+      "kind": "entry",
+      "file": "server.js",
+      "line": 30,
+      "snippet": "} else if (req.method === 'POST' && req.url === '/notes') {",
+      "explain": "The server is always waiting for messages from the page. This part collects the note that was sent.",
+      "example": "The server receives { \"text\": \"Buy milk\" }."
+    },
+    {
+      "id": "s3",
+      "title": "Check the note",
+      "kind": "logic",
+      "file": "server.js",
+      "line": 36,
+      "snippet": "if (!text) return sendJson(res, 400",
+      "explain": "An empty note is turned away with a message. A note with words in it carries on.",
+      "example": "'Buy milk' is not empty, so it is accepted."
+    },
+    {
+      "id": "s4",
+      "title": "Save the note",
+      "kind": "data",
+      "file": "store.js",
+      "line": 12,
+      "snippet": "function add(text) {",
+      "explain": "This reads the old notes, adds yours to the end and writes them all back to a file called notes.json.",
+      "example": "notes.json now holds 'Buy milk'."
+    },
+    {
+      "id": "s5",
+      "title": "Show the new list",
+      "kind": "output",
+      "file": "public/app.js",
+      "line": 31,
+      "snippet": "await showNotes();",
+      "explain": "The page asks the server for all the notes again and draws them on the screen.",
+      "example": "'Buy milk' appears in the list."
+    }
+  ],
+  "changes": [
+    {
+      "want": "Change the message for an empty note",
+      "stepId": "s3",
+      "note": "Edit the words 'Write something first.' on this line."
+    },
+    {
+      "want": "Save the date with each note",
+      "stepId": "s4",
+      "note": "In store.js, change notes.push({ text }) to notes.push({ text, date: new Date().toISOString() }). This saves the date; the page does not show it yet."
+    }
+  ]
+}
