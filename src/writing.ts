@@ -8,6 +8,9 @@ export const LIST_KEY = '*list';
 
 export type WritingStatus = 'writing' | 'stopped';
 
+/** Why a request stopped: its terminal was closed, or the command in it ended. */
+export type StopReason = 'closed' | 'exited';
+
 /** The key under which a request is followed. Adding a feature changes the list. */
 export const askKey = (ask: Ask): string => (ask.kind === 'lesson' ? ask.featureId : LIST_KEY);
 
@@ -21,6 +24,7 @@ export const blockedByList = (ask: Ask, listStatus: WritingStatus | undefined): 
 interface Request {
   status: WritingStatus;
   stamp: string | undefined;
+  stoppedBy?: StopReason;
 }
 
 /** The file that the request of a key writes. */
@@ -56,11 +60,12 @@ export class Writing {
     if (before !== 'writing') this.onChange();
   }
 
-  /** The terminal of the request was closed. Only changes a key that is 'writing'. */
-  stop(key: string): void {
+  /** Claude is no longer at work on the request. Only changes a key that is 'writing'. */
+  stop(key: string, by: StopReason = 'closed'): void {
     const request = this.requests.get(key);
     if (request?.status !== 'writing') return;
     request.status = 'stopped';
+    request.stoppedBy = by;
     this.onChange();
   }
 
@@ -77,5 +82,10 @@ export class Writing {
 
   status(key: string): WritingStatus | undefined {
     return this.requests.get(key)?.status;
+  }
+
+  /** Only defined while the status is 'stopped'. */
+  stoppedBy(key: string): StopReason | undefined {
+    return this.requests.get(key)?.stoppedBy;
   }
 }

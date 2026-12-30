@@ -18,7 +18,11 @@ import {
   type ClaudeRequest,
 } from './claude';
 import { withoutLinks } from './plainText';
+import { runInTerminal } from './runInTerminal';
 import { askKey, blockedByList, LIST_KEY, writtenFile, type Writing } from './writing';
+
+/** Longer than the reload delay, so that a file written just before the exit has been seen. */
+const END_DELAY = 1000;
 
 export function registerClaudeCommands(
   extensionUri: vscode.Uri,
@@ -29,8 +33,8 @@ export function registerClaudeCommands(
   const destination = join(homedir(), '.claude', 'skills', 'feature-trail');
 
   let lastRequest: ClaudeRequest | undefined;
-  /** The newest request for each key, with its terminal. */
-  const started = new Map<string, { terminal: vscode.Terminal; request: ClaudeRequest }>();
+  /** The newest request for each key, with its terminal and what follows the command in it. */
+  const started = new Map<string, { terminal: vscode.Terminal; request: ClaudeRequest; run: vscode.Disposable }>();
 
   async function installSkill(): Promise<void> {
     if (skillCurrent(source, destination)) {
@@ -74,6 +78,20 @@ export function registerClaudeCommands(
     if (writing.status(key) !== 'writing') return false;
     void vscode.window.showInformationMessage('Claude is already writing this. Look at the terminal.');
     return true;
+  }
+
+  /** The command of a request has ended. Says so if what was asked for is not there. */
+  function commandEnded(key: string, request: ClaudeRequest): void {
+    // A closed terminal or a newer request has taken over in the meantime.
+    if (started.get(key)?.request !== request || writing.status(key) !== 'writing') return;
+    // Asking again is meant, however soon it comes.
+    if (lastRequest === request) lastRequest = undefined;
+    writing.stop(key, 'exited');
+    if (key === LIST_KEY) {
+      void vscode.window.showInformationMessage(
+        'Claude stopped before the feature list was changed. The terminal shows why.',
+      );
+    }
   }
 
   /** Runs Claude where the user can see it. Without Claude on the PATH, hands over the command instead. */
@@ -121,10 +139,11 @@ export function registerClaudeCommands(
       isTransient: true,
     });
     terminal.show();
-    started.set(key, { terminal, request });
     // Read before the command runs, so that it is the file as it was.
     writing.start(key, fileStamp(writtenFile(root, key)));
-    terminal.sendText(command, true);
+    started.get(key)?.run.dispose();
+    const run = runInTerminal(terminal, command, () => setTimeout(() => commandEnded(key, request), END_DELAY));
+    started.set(key, { terminal, request, run });
   }
 
   /** The list is written again from the project, so this asks first if there is one. */
@@ -165,13 +184,19 @@ export function registerClaudeCommands(
       typeof featureId === 'string' ? ask({ kind: 'lesson', featureId }) : undefined,
     ),
     vscode.window.onDidCloseTerminal((closed) => {
-      for (const [key, { terminal, request }] of started) {
+      for (const [key, { terminal, request, run }] of started) {
         if (terminal !== closed) continue;
         started.delete(key);
+        run.dispose();
         // Asking again after closing the terminal is meant, however soon it comes.
         if (lastRequest === request) lastRequest = undefined;
         writing.stop(key);
       }
+    }),
+    new vscode.Disposable(() => {
+      for (const { run } of started.values()) run.dispose();
+      // So that an end that is still being waited out says nothing.
+      started.clear();
     }),
   );
 }

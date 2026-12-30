@@ -9,7 +9,7 @@ import { renderLesson } from './lessonHtml';
 import { clampStep, lessonArrived, toLessonView } from './lessonView';
 import { withoutLinks } from './plainText';
 import type { Progress } from './progress';
-import type { WritingStatus } from './writing';
+import type { Writing } from './writing';
 
 /** What media/lesson.js sends. */
 type Message =
@@ -40,7 +40,7 @@ export class LessonPanel implements vscode.Disposable {
     private readonly root: string | undefined,
     private readonly media: vscode.Uri,
     private readonly progress: Progress,
-    private readonly status: (featureId: string) => WritingStatus | undefined,
+    private readonly writing: Pick<Writing, 'status' | 'stoppedBy'>,
     private readonly events: Events,
   ) {}
 
@@ -155,7 +155,8 @@ export class LessonPanel implements vscode.Disposable {
       done: this.progress.done(feature.id),
       claudeFound: claudeFound(),
       command: lessonCommand(feature.id),
-      writing: this.status(feature.id),
+      writing: this.writing.status(feature.id),
+      stoppedBy: this.writing.stoppedBy(feature.id),
     });
     // Every saved file leads here, and drawing the same page again would only make it flicker.
     const drawn = JSON.stringify(view);

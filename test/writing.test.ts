@@ -91,6 +91,63 @@ describe('Writing', () => {
     expect(writing.status('b')).toBe('writing');
   });
 
+  it('says that Claude exited, and reports the change once', () => {
+    const { writing, onChange } = create();
+    writing.start('a', undefined);
+    onChange.mockClear();
+    writing.stop('a', 'exited');
+    expect(writing.status('a')).toBe('stopped');
+    expect(writing.stoppedBy('a')).toBe('exited');
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes a stop without a reason as a closed terminal', () => {
+    const { writing } = create();
+    writing.start('a', undefined);
+    expect(writing.stoppedBy('a')).toBeUndefined();
+    writing.stop('a');
+    expect(writing.stoppedBy('a')).toBe('closed');
+  });
+
+  it('keeps the first reason of a stop', () => {
+    const { writing, onChange } = create();
+    writing.start('a', undefined);
+    writing.stop('a', 'exited');
+    writing.stop('a');
+    expect(writing.stoppedBy('a')).toBe('exited');
+    expect(onChange).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not bring back a settled key when its command ends', () => {
+    const { writing, onChange } = create();
+    writing.start('a', undefined);
+    writing.settle(() => true);
+    onChange.mockClear();
+    writing.stop('a', 'exited');
+    writing.stop('never', 'exited');
+    expect(writing.status('a')).toBeUndefined();
+    expect(writing.stoppedBy('a')).toBeUndefined();
+    expect(writing.status('never')).toBeUndefined();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('forgets why it stopped on a new start', () => {
+    const { writing } = create();
+    writing.start('a', undefined);
+    writing.stop('a', 'exited');
+    writing.start('a', undefined);
+    expect(writing.stoppedBy('a')).toBeUndefined();
+  });
+
+  it('settles a key whose command ended, once its file is there', () => {
+    const { writing } = create();
+    writing.start('a', undefined);
+    writing.stop('a', 'exited');
+    expect(writing.settle(() => true)).toEqual(['a']);
+    expect(writing.status('a')).toBeUndefined();
+    expect(writing.stoppedBy('a')).toBeUndefined();
+  });
+
   it('has a key for the list that is not a feature id', () => {
     expect(ID_PATTERN.test(LIST_KEY)).toBe(false);
   });

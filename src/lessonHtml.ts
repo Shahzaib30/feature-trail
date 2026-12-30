@@ -2,7 +2,7 @@
 // their text is trusted: everything goes through `esc` on its way into the page.
 import { wrapRows } from './core/layout';
 import type { Kind, Located } from './core/types';
-import type { WritingStatus } from './writing';
+import type { StopReason, WritingStatus } from './writing';
 
 export interface StepView {
   title: string;
@@ -41,6 +41,8 @@ export interface LessonView {
   command: string;
   /** What became of the request to Claude to write this lesson, if there was one. */
   writing?: WritingStatus;
+  /** Why that request stopped, when `writing` is 'stopped'. */
+  stoppedBy?: StopReason;
 }
 
 export interface RenderOptions {
@@ -198,10 +200,11 @@ ${startNote}
 
   const heading = broken ? '' : '<h2>No lesson yet</h2>';
   if (view.claudeFound) {
-    const closed =
-      view.writing === 'stopped'
-        ? '<section><p>The terminal was closed before the lesson was written.</p></section>'
-        : '';
+    const why =
+      view.stoppedBy === 'exited'
+        ? 'Claude stopped before the lesson was written. The terminal shows why.'
+        : 'The terminal was closed before the lesson was written.';
+    const stopped = view.writing === 'stopped' ? `<section><p>${why}</p></section>` : '';
     const [advice, control] = broken
       ? [
           'Refresh asks Claude to write it again, in a terminal you can see.',
@@ -211,7 +214,7 @@ ${startNote}
           "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes a minute or two and may ask permission to save the file: answer yes.",
           button('create', 'Create lesson', { primary: true }),
         ];
-    return `${closed}
+    return `${stopped}
 <section>
 ${heading}
 ${problem}

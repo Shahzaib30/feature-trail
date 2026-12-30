@@ -51,6 +51,7 @@ const stepClasses = (html: string) => [...html.matchAll(/class="(step[^"]*)"/g)]
 const EXPLAINED =
   "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes a minute or two and may ask permission to save the file: answer yes.";
 const CLOSED = 'The terminal was closed before the lesson was written.';
+const EXITED = 'Claude stopped before the lesson was written. The terminal shows why.';
 const STOPPED = '<p class="quiet">If Claude stopped without writing it, close the terminal. Create lesson comes back.</p>';
 const STOPPED_BROKEN =
   '<p class="quiet">If Claude stopped without writing it, close the terminal. Refresh comes back.</p>';
@@ -222,6 +223,23 @@ describe('without a lesson', () => {
     expect(html.indexOf(CLOSED)).toBeLessThan(html.indexOf('No lesson yet'));
     expect(html).toContain(EXPLAINED);
     expect(buttons(html)).toEqual(['Create lesson', 'Open first line']);
+  });
+
+  it.each([
+    [undefined, 'Create lesson'],
+    ['lessons/login.json: not valid JSON', 'Refresh'],
+  ])('says that Claude stopped, when its command ended (error: %s)', (lessonError, label) => {
+    const html = none({ writing: 'stopped', stoppedBy: 'exited', lessonError });
+    expect(html).toContain(`<p>${EXITED}</p>`);
+    expect(html).not.toContain(CLOSED);
+    expect(html.indexOf(EXITED)).toBeLessThan(html.indexOf('class="controls"'));
+    expect(buttons(html)).toEqual([label, 'Open first line']);
+  });
+
+  it('says that the terminal was closed when that was the reason', () => {
+    const html = none({ writing: 'stopped', stoppedBy: 'closed' });
+    expect(html).toContain(`<p>${CLOSED}</p>`);
+    expect(html).not.toContain(EXITED);
   });
 });
 

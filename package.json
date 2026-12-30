@@ -17,7 +17,7 @@
     "claude code"
   ],
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.93.0"
   },
   "main": "./dist/extension.js",
   "activationEvents": [
@@ -164,7 +164,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
-    "@types/vscode": "~1.90.0",
+    "@types/vscode": "~1.93.0",
     "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2",

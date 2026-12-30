@@ -28,7 +28,7 @@ export function activate(context: vscode.ExtensionContext): void {
   const stampNow = (key: string) => (root === undefined ? undefined : fileStamp(writtenFile(root, key)));
   const view = new FeaturesView(progress, writing);
   const media = vscode.Uri.joinPath(context.extensionUri, 'media');
-  const panel = new LessonPanel(root, media, progress, (featureId) => writing.status(featureId), {
+  const panel = new LessonPanel(root, media, progress, writing, {
     onProgress: () => view.refresh(),
     onCodeGone: () => void reload(),
     onVisible: () => reloadSoon(),
