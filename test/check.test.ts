@@ -9,6 +9,8 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  lstatSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -261,6 +263,48 @@ describe('finishList', () => {
     rmSync(folder(), { recursive: true });
     expect(finishList(copy)).toEqual({ problems: [], warnings: [] });
     expect(existsSync(folder())).toBe(false);
+  });
+
+  const temporaryFile = () => join(copy, '.featuretrail/index.json.tmp');
+
+  it.skipIf(process.platform === 'win32')('does not write through a link at the temporary path', () => {
+    const outside = join(copy, 'store.js');
+    const before = readFileSync(outside);
+    writeWork((index) => index.features.reverse());
+    symlinkSync(outside, temporaryFile());
+    finishList(copy);
+    expect(readFileSync(outside)).toEqual(before);
+    expect(lstatSync(indexFile()).isFile()).toBe(true);
+    expect(readIndex().features[2].id).toBe('add-note');
+  });
+
+  it('finishes when a folder is at the temporary path', () => {
+    writeWork();
+    mkdirSync(join(temporaryFile(), 'inside'), { recursive: true });
+    expect(finishList(copy)).toEqual({ problems: [], warnings: [] });
+    expect(readdirSync(folder()).sort()).toEqual(['index.json', 'lessons']);
+  });
+
+  it('does not put in place a list that would be larger than 5 MB', () => {
+    const before = readFileSync(indexFile());
+    const index = readIndex();
+    const { lesson, ...plain } = index.features[0];
+    // Compact, this is under the limit; indented, it is over it.
+    const size = JSON.stringify({ ...plain, id: 'f00000' }).length + 1;
+    index.features = Array.from({ length: Math.floor((5 * 1024 * 1024 - 100) / size) }, (_, i) => ({
+      ...plain,
+      id: 'f' + String(i).padStart(5, '0'),
+    }));
+    const text = JSON.stringify(index);
+    expect(Buffer.byteLength(text)).toBeLessThanOrEqual(5 * 1024 * 1024);
+    writeFileSync(workFile(), text);
+    expect(finishList(copy)).toEqual({
+      problems: ['.featuretrail/index.json: would be larger than 5 MB'],
+      warnings: [],
+    });
+    expect(readFileSync(indexFile())).toEqual(before);
+    expect(readFileSync(workFile(), 'utf8')).toBe(text);
+    expect(existsSync(temporaryFile())).toBe(false);
   });
 
   it('reports a list it cannot replace and leaves no temporary file', () => {

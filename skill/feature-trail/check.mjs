@@ -68,7 +68,11 @@ export function finishList(root, now = new Date()) {
   /** @type {string[]} */
   const warnings = [];
   if (!existsSync(join(root, WORK))) {
-    if (existsSync(join(root, INDEX))) utimesSync(join(root, INDEX), now, now);
+    try {
+      if (existsSync(join(root, INDEX))) utimesSync(join(root, INDEX), now, now);
+    } catch {
+      problems.push(`${INDEX}: cannot be updated`);
+    }
     return { problems, warnings };
   }
 
@@ -88,17 +92,39 @@ export function finishList(root, now = new Date()) {
     if (asked && !ids.has(id)) warnings.push(`asked feature ${id} is not in the new list`);
   }
 
+  const text = `${JSON.stringify(list, null, 2)}\n`;
+  // The indented list is larger than the work file, and a list over the limit is not read.
+  if (Buffer.byteLength(text) > MAX_BYTES) {
+    return { problems: [`${INDEX}: would be larger than 5 MB`], warnings: [] };
+  }
+
   // Written beside the list and renamed over it, so that a reader never sees half a file.
   const temporary = join(root, `${INDEX}.tmp`);
   try {
-    writeFileSync(temporary, `${JSON.stringify(list, null, 2)}\n`);
+    // A project can bring a link with this name. Remove what is there and create the file anew,
+    // so that nothing is written through it.
+    rmSync(temporary, { force: true, recursive: true });
+    writeFileSync(temporary, text, { flag: 'wx' });
     renameSync(temporary, join(root, INDEX));
   } catch {
-    rmSync(temporary, { force: true });
+    remove(temporary);
     return { problems: [`${INDEX} cannot be written`], warnings: [] };
   }
-  rmSync(join(root, WORK));
+  if (!remove(join(root, WORK))) warnings.push(`${WORK} could not be removed; delete it`);
   return { problems, warnings };
+}
+
+/**
+ * @param {string} path a file, which need not exist
+ * @returns {boolean} false when it is there and cannot be removed
+ */
+function remove(path) {
+  try {
+    rmSync(path, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
