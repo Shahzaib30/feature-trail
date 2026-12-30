@@ -16,8 +16,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const folder = vscode.workspace.workspaceFolders?.[0];
   const root = folder?.uri.fsPath;
   const progress = new Progress(context.workspaceState);
+  // True while a load settles the requests. The view and the panel still hold the old model then, and
+  // drawing it without the request would show "No lesson yet" just before the new lesson.
+  let applying = false;
   // Only runs after a request, when the view and the panel exist.
   const writing = new Writing(() => {
+    if (applying) return;
     view.refresh();
     panel.redraw();
   });
@@ -36,8 +40,13 @@ export function activate(context: vscode.ExtensionContext): void {
     const model: TrailModel = root === undefined ? { state: 'none', features: [] } : await loadTrail(root);
     // A slow load must not replace the result of a newer one.
     if (load === loads) {
-      // Before drawing, so that both show the settled state.
-      writing.settle((key, stamp) => isWritten(key, stamp, model, stampNow));
+      // Before drawing, so that both show the settled state. They draw right after this, from the new model.
+      applying = true;
+      try {
+        writing.settle((key, stamp) => isWritten(key, stamp, model, stampNow));
+      } finally {
+        applying = false;
+      }
       view.show(model);
       panel.update(model);
     }
