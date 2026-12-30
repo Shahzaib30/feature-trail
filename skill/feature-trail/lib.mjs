@@ -270,8 +270,9 @@ function text(value, path, errors) {
  */
 function area(value, path, errors) {
   const name = typeof value === 'string' ? value.trim() : '';
-  // \p{Cc} covers line breaks and other control characters, which a list heading cannot show.
-  if (name !== '' && name.length <= MAX_GROUP && !/\p{Cc}/u.test(name)) return name;
+  // Line breaks and other control characters, which a list heading cannot show. \p{Zl} and \p{Zp} are the
+  // line and paragraph separators, which \p{Cc} does not cover.
+  if (name !== '' && name.length <= MAX_GROUP && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(name)) return name;
   errors.push(`${path}: must be an area name of 1 to ${MAX_GROUP} characters on one line`);
   return DEFAULT_GROUP;
 }

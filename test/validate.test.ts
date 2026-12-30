@@ -116,6 +116,8 @@ describe('bad index files', () => {
     ['a blank group', 'features[0].group', (f) => (f.features[0].group = '   ')],
     ['a 41 character group', 'features[0].group', (f) => (f.features[0].group = 'x'.repeat(41))],
     ['a group on two lines', 'features[0].group', (f) => (f.features[0].group = 'A\nB')],
+    ['a group with a line separator', 'features[0].group', (f) => (f.features[0].group = 'A\u2028B')],
+    ['a group with a paragraph separator', 'features[0].group', (f) => (f.features[0].group = 'A\u2029B')],
     ['a group that is a number', 'features[0].group', (f) => (f.features[0].group = 7)],
     ['duplicate id', 'features[1].id', (f) => f.features.push({ ...f.features[0] })],
     ['empty name', 'features[0].name', (f) => (f.features[0].name = '')],

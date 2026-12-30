@@ -47,9 +47,9 @@ A feature is something a person using the project can see or do: "Log in", "Chec
 Look where features are switched on: pages and routes, menus and buttons, commands and their options, plugin hooks, tool handlers, scheduled jobs. The README tells you what the project is for, but list only what the code really does.
 
 - **A small project** has 5 to 15 features, in two groups: `Features`, for what the user sees or does, and `Behind the scenes`. It may have fewer than 5.
-- **A project with more than 15 features:** list every feature a user can reach, up to 80. Sort them into areas of 3 to 12 features each, at most 12 areas. A feature's area goes in its `group`.
-- **Name each area as the app's own menu does,** in 1 to 3 words: "Clients", "Billing", "Client portal".
-- **`Behind the scenes`** stays the one group for the few things nobody clicks but a newcomer goes looking for, such as settings, database setup and scheduled jobs. Folders, helper functions, libraries, tests and build files are not features.
+- **A project with more than 15 features:** list every feature a user can reach, up to 80. Sort them into areas of 3 to 12 features each, at most 12 areas. A feature's area goes in its `group`. An area that would hold only 1 or 2 features joins the nearest related area.
+- **Name each area as the app's own menu or navigation names it,** in 1 to 3 words: "Clients", "Billing", "Client portal". A project with no menu, such as a command-line tool or a plugin, uses plain words for what the features are about.
+- **`Behind the scenes`** stays the one group for the few things nobody clicks but a newcomer goes looking for, such as settings, database setup and scheduled jobs. It is not one of the 12 areas, and its features count towards the 80. Folders, helper functions, libraries, tests and build files are not features.
 
 Name each feature as the app does when it has a name for it. Put the areas, and the features inside each one, in the order a user meets them. If 80 is not enough, keep what a user meets first and say in your reply what you left out.
 
@@ -141,6 +141,6 @@ Keep it short and in plain words. Include whichever of these apply:
 - Features whose starting line is out of date in a list you did not write in this run, and that `/feature-trail` corrects them.
 - For `all`: which lessons you wrote, which you skipped because they are already good, any left unwritten, and that `/feature-trail <id>` refreshes one on purpose.
 
-End with the names of the features you wrote, then this line:
+End with the names of the features you wrote. When you wrote a list of more than 20 features, end with the area names and how many features each has, instead of every feature name. Then, as the last line:
 
 Open Feature Trail in VS Code
