@@ -25,12 +25,16 @@ describe.each([undefined, 'stopped'] as const)('with the list request %s', (list
 
 describe('while Claude writes the list', () => {
   it.each([none, invalid])('says so when there is no list to show ($state)', (model) => {
-    expect(viewMessage(model, 'writing')).toBe('Claude is writing the feature list. Look at the terminal.');
+    expect(viewMessage(model, 'writing')).toBe(
+      'Claude is writing the feature list. Look at the terminal. If Claude stopped, close the terminal.',
+    );
   });
 
   it('says that a list that is there is being updated', () => {
     for (const model of [empty, filled]) {
-      expect(viewMessage(model, 'writing')).toBe('Claude is updating the feature list. Look at the terminal.');
+      expect(viewMessage(model, 'writing')).toBe(
+        'Claude is updating the feature list. Look at the terminal. If Claude stopped, close the terminal.',
+      );
     }
   });
 

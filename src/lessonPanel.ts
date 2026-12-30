@@ -6,7 +6,7 @@ import { columnsFor } from './columns';
 import { findInside } from './core/inside';
 import type { Anchor, Located, ResolvedFeature, TrailModel } from './core/types';
 import { renderLesson } from './lessonHtml';
-import { clampStep, toLessonView } from './lessonView';
+import { clampStep, lessonArrived, toLessonView } from './lessonView';
 import { withoutLinks } from './plainText';
 import type { Progress } from './progress';
 import type { WritingStatus } from './writing';
@@ -57,14 +57,14 @@ export class LessonPanel implements vscode.Disposable {
 
   /**
    * Draws the open feature again from a new model. Keeps what is there if the feature is not in it.
-   * A lesson that was not there before opens at its first step, with the code.
+   * A lesson that was not there before opens at its first step, with the code if the panel is in view.
    */
   update(model: TrailModel): void {
     const resolved = model.features.find(({ feature }) => feature.id === this.shown?.feature.id);
     if (!resolved) return;
-    const isNew = this.shown?.lesson === undefined && resolved.lesson !== undefined;
+    const arrived = lessonArrived(this.shown, resolved, this.panel?.visible ?? false);
     this.shown = resolved;
-    if (isNew) this.select(0);
+    if (arrived) this.select(0);
     else this.render();
   }
 

@@ -49,8 +49,13 @@ const buttons = (html: string) => [...html.matchAll(/<button[^>]*data-action[^>]
 const stepClasses = (html: string) => [...html.matchAll(/class="(step[^"]*)"/g)].map((match) => match[1]);
 
 const EXPLAINED =
-  "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes about a minute and may ask permission to save the file: answer yes.";
+  "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes a minute or two and may ask permission to save the file: answer yes.";
 const CLOSED = 'The terminal was closed before the lesson was written.';
+const STOPPED = '<p class="quiet">If Claude stopped without writing it, close the terminal. Create lesson comes back.</p>';
+const STOPPED_BROKEN =
+  '<p class="quiet">If Claude stopped without writing it, close the terminal. Refresh comes back.</p>';
+const FIRST_LINE =
+  '<p class="quiet">Open first line shows the one line where this feature begins. It is not a lesson.</p>';
 
 describe('wrapRows', () => {
   it('puts the indexes in rows', () => {
@@ -153,6 +158,7 @@ describe('without a lesson', () => {
     expect(tag(html, 'data-action="start"')).not.toContain('primary');
     expect(tag(html, 'data-action="start"')).not.toContain('disabled');
     expect(html).not.toContain('Start here');
+    expect(html).not.toContain(STOPPED);
     expect(html).not.toContain('class="step');
     expect(html).not.toContain(CLOSED);
   });
@@ -163,6 +169,21 @@ describe('without a lesson', () => {
     expect(html).not.toContain(EXPLAINED);
     expect(buttons(html)).toEqual(['Open first line', 'Copy']);
     expect(html).toContain('claude &quot;/feature-trail login&quot;');
+  });
+
+  it.each<Options>([
+    {},
+    { claudeFound: false },
+    { writing: 'writing' },
+    { writing: 'stopped' },
+    { lessonError: 'login.json: not valid JSON' },
+    { lessonError: 'login.json: not valid JSON', claudeFound: false },
+    { lessonError: 'login.json: update Feature Trail', lessonNewer: true },
+  ])('says under the button what Open first line does, unless that line is gone (%o)', (rest) => {
+    const html = none(rest);
+    expect(html.split(FIRST_LINE)).toHaveLength(2);
+    expect(html.indexOf(FIRST_LINE)).toBeGreaterThan(html.indexOf('data-action="start"'));
+    expect(none({ ...rest, startStatus: 'missing' })).not.toContain(FIRST_LINE);
   });
 
   it.each([undefined, 'writing', 'stopped'] as const)('disables Open first line when that line is gone (%s)', (writing) => {
@@ -183,6 +204,18 @@ describe('without a lesson', () => {
     expect(html).not.toContain('not valid JSON');
   });
 
+  it.each([
+    [undefined, STOPPED, STOPPED_BROKEN],
+    ['lessons/login.json: not valid JSON', STOPPED_BROKEN, STOPPED],
+  ])('names the button that comes back when the terminal is closed (error: %s)', (lessonError, sentence, other) => {
+    const html = none({ writing: 'writing', lessonError });
+    expect(html).toContain(sentence);
+    expect(html).not.toContain(other);
+    expect(html.indexOf(sentence)).toBeGreaterThan(html.indexOf('Look at the terminal.'));
+    const label = sentence.match(/(\w[\w ]*) comes back/)![1];
+    expect(buttons(none({ writing: 'stopped', lessonError }))).toContain(label);
+  });
+
   it('says that the terminal was closed, above what it shows without a request', () => {
     const html = none({ writing: 'stopped' });
     expect(html).toContain(`<p>${CLOSED}</p>`);
@@ -193,13 +226,15 @@ describe('without a lesson', () => {
 });
 
 describe('a lesson that Claude writes again', () => {
-  const NOTE = 'Claude is writing this lesson again. Look at the terminal.';
+  const NOTE =
+    '<p>Claude is writing this lesson again. Look at the terminal. If Claude stopped, close the terminal.</p>';
 
   it.each([false, true])('says so, with the lesson and without Refresh (stale: %s)', (stale) => {
     const html = renderLesson(view({ writing: 'writing', stale }), opts);
     expect(html).toContain(NOTE);
     expect(html.indexOf(NOTE)).toBeLessThan(html.indexOf('class="flow"'));
     expect(html).toContain('step 1 of 5');
+    expect(html).not.toContain(FIRST_LINE);
     expect(buttons(html)).not.toContain('Refresh');
     expect(html).not.toContain('Some of the code in this lesson has changed.');
   });

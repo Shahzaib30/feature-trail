@@ -92,7 +92,7 @@ function lesson(view: LessonView): string {
 /** What to know before reading the steps. While Claude is at work there is nothing to refresh. */
 function notice(view: LessonView): string {
   if (view.writing === 'writing') {
-    return '<section class="note"><p>Claude is writing this lesson again. Look at the terminal.</p></section>';
+    return '<section class="note"><p>Claude is writing this lesson again. Look at the terminal. If Claude stopped, close the terminal.</p></section>';
   }
   return view.stale ? banner(view) : '';
 }
@@ -169,17 +169,22 @@ function noLesson(view: LessonView): string {
     ? '<p class="warning">The code changed: the line where this feature starts is no longer in the project.</p>'
     : '';
   const start = (primary: boolean) => button('start', 'Open first line', { primary, disabled: startMissing });
+  const startNote = startMissing
+    ? ''
+    : '<p class="quiet">Open first line shows the one line where this feature begins. It is not a lesson.</p>';
 
+  const broken = view.lessonError !== undefined;
   if (view.writing === 'writing') {
     return `<section>
 <h2 class="writing">Claude is writing this lesson…</h2>
 <p>Look at the terminal. If Claude asks permission to save the file or run the check, answer yes. This page changes to the lesson when it is ready.</p>
+<p class="quiet">If Claude stopped without writing it, close the terminal. ${broken ? 'Refresh' : 'Create lesson'} comes back.</p>
 ${warning}
 <div class="controls">${start(true)}</div>
+${startNote}
 </section>`;
   }
 
-  const broken = view.lessonError !== undefined;
   const problem = broken ? `<p class="warning">The lesson cannot be shown. ${esc(view.lessonError ?? '')}</p>` : '';
   if (view.lessonNewer) {
     // Writing the lesson again would replace it with one in the old format.
@@ -187,6 +192,7 @@ ${warning}
 ${problem}
 ${warning}
 <div class="controls">${start(true)}</div>
+${startNote}
 </section>`;
   }
 
@@ -202,7 +208,7 @@ ${warning}
           button('refresh', 'Refresh', { primary: true }),
         ]
       : [
-          "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes about a minute and may ask permission to save the file: answer yes.",
+          "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes a minute or two and may ask permission to save the file: answer yes.",
           button('create', 'Create lesson', { primary: true }),
         ];
     return `${closed}
@@ -215,6 +221,7 @@ ${warning}
 ${control}
 ${start(false)}
 </div>
+${startNote}
 </section>`;
   }
   const [commandHeading, advice] = broken
@@ -224,6 +231,7 @@ ${start(false)}
 ${heading}
 ${warning}
 <div class="controls">${start(true)}</div>
+${startNote}
 </section>
 <section>
 <h2>${commandHeading}</h2>

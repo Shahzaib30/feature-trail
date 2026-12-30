@@ -29,6 +29,15 @@ export function toLessonView(resolved: ResolvedFeature, state: PanelState): Less
   };
 }
 
+/** Whether a lesson just appeared before the reader's eyes, so that it opens at step 1 with its code. */
+export function lessonArrived(
+  before: ResolvedFeature | undefined,
+  after: ResolvedFeature,
+  panelVisible: boolean,
+): boolean {
+  return panelVisible && before !== undefined && before.lesson === undefined && after.lesson !== undefined;
+}
+
 /** The nearest index that exists, or 0 when there are no steps. */
 export function clampStep(index: number, stepCount: number): number {
   return Math.max(0, Math.min(index, stepCount - 1));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Located, ResolvedFeature, Step } from '../src/core/types';
-import { clampStep, toLessonView } from '../src/lessonView';
+import { clampStep, lessonArrived, toLessonView } from '../src/lessonView';
 
 const step = (id: string, located: Located = { status: 'exact', currentLine: 1 }): Step & Located => ({
   id,
@@ -95,6 +95,26 @@ describe('the writing status', () => {
     expect(toLessonView(resolved(), { ...state, writing: 'writing' }).writing).toBe('writing');
     expect(toLessonView(resolved({ lesson: undefined }), { ...state, writing: 'stopped' }).writing).toBe('stopped');
     expect(toLessonView(resolved(), state).writing).toBeUndefined();
+  });
+});
+
+describe('lessonArrived', () => {
+  const without = resolved({ lesson: undefined });
+  const withLesson = resolved();
+
+  it('is true only when a feature without a lesson has one now', () => {
+    expect(lessonArrived(without, withLesson, true)).toBe(true);
+    expect(lessonArrived(without, without, true)).toBe(false);
+    expect(lessonArrived(withLesson, withLesson, true)).toBe(false);
+    expect(lessonArrived(withLesson, without, true)).toBe(false);
+  });
+
+  it('is false while the panel is not in view, so that no code opens over what is being read', () => {
+    expect(lessonArrived(without, withLesson, false)).toBe(false);
+  });
+
+  it('is false when no feature was shown before', () => {
+    expect(lessonArrived(undefined, withLesson, true)).toBe(false);
   });
 });
 
