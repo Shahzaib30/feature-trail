@@ -35,13 +35,19 @@ Open your project folder in VS Code and click the Feature Trail icon in the bar 
 Feature Trail stays off in a folder you have not told VS Code to trust. VS Code calls this Restricted Mode.
 
 1. **Install the Claude skill.** A skill is a set of instructions that teaches Claude Code a new task. Click **1. Install the Claude skill** and confirm. It is copied to `~/.claude/skills/feature-trail` (`~` means your home folder).
-2. **Create the feature list.** Click **2. Create the feature list**. A terminal opens and Claude Code reads your project and writes the list.
+2. **Create the feature list.** Click **2. Create the feature list**. A terminal opens and Claude Code reads your project and writes the list. On a large project this takes a few minutes.
 
 Claude Code may ask for your permission in the terminal before it writes files or runs the check. Look at the terminal and answer, or it will keep waiting. The same can happen each time it writes a lesson.
 
 When Claude Code is done, the features appear in the side bar.
 
-If you used an older version of Feature Trail, your copy of the skill is old. The next time you click **Create the feature list**, **Update Feature List**, **Create lesson** or the **Refresh** button inside a lesson, Feature Trail asks to update it. Choose **Update**. If you type the commands yourself, click one of these first.
+If you used another version of Feature Trail before, your copy of the skill may not match this one. In that case, the next time you click **Create the feature list**, **Update Feature List**, **Create lesson** or the **Refresh** button inside a lesson, Feature Trail asks what to do:
+
+- **Update** copies the skill that belongs to this version and carries on. This is the best choice, unless you changed the skill yourself: your changes would be replaced.
+- **Use the old one** carries on with the skill you have.
+- **Cancel** starts nothing.
+
+If you type the commands yourself, nothing asks you. Update the skill first: open the Command Palette (the search box for VS Code commands, Ctrl+Shift+P, or Cmd+Shift+P on a Mac) and choose **Feature Trail: Install Claude Skill**. This does not start Claude Code.
 
 ## The list of features
 
@@ -61,13 +67,17 @@ Rest the mouse on a feature to read what it does.
 
 A list made by an older version stays as it is until you click **Update Feature List**.
 
-The **Update Feature List** button (the sparkle icon at the top of the list) has Claude Code read your project again, for example after you added a feature. It asks first. Lessons you already have are kept.
+The **Update Feature List** button (the sparkle icon at the top of the list) has Claude Code read your project again, for example after you added a feature. It asks first. Claude Code then looks for all the features again, not only the new ones. If there are more than 15, it sorts them all into areas, also those from an old list. Lessons you already have are kept. On a large project this takes a few minutes.
+
+If Claude Code stops before the list is written, close its terminal. Then you can click the button again.
+
+The **Reload** button beside it only reads the saved list and lessons again. It does not start Claude Code and costs nothing.
 
 ## The three commands
 
 Feature Trail can type two of these commands for you. **Create the feature list** and **Update Feature List** type `/feature-trail`. **Create lesson** and **Refresh**, which you find inside a feature, type the command for that one feature.
 
-To update the list later, use the **Update Feature List** button. You can also open the Command Palette (the search box for VS Code commands, Ctrl+Shift+P, or Cmd+Shift+P on a Mac) and choose **Feature Trail: Update Feature List**.
+To update the list later, use the **Update Feature List** button. You can also open the Command Palette and choose **Feature Trail: Update Feature List**.
 
 You can also type any of the commands yourself, and `/feature-trail all` has no button. Start Claude Code first: open a terminal in your project folder (in VS Code: the **Terminal** menu, then **New Terminal**), type `claude` and press Enter. Then type the command.
 
@@ -88,11 +98,13 @@ If Feature Trail cannot find Claude Code on your computer, you see **Open first 
 
 ### After you click Create lesson
 
-1. A terminal opens and Claude Code starts to work. It takes about a minute.
+1. A terminal opens and Claude Code starts to work. It takes a minute or two. The terminal is named after the feature, for example `Feature Trail: login`. The one for the list is named `Feature Trail: feature list`.
 2. Claude Code may ask for permission to save the file or to run the check. Look at the terminal and answer yes, or it will keep waiting.
-3. The page changes by itself when the lesson is ready. It shows step 1 and opens its code. You do not need to click anything.
+3. The page changes by itself when the lesson is ready. It shows step 1 and opens its code. You do not need to click anything. If another tab is covering the page at that moment, the code is not opened: click **Open code** when you come back.
 
-While you wait, the list says "being written…" beside the feature. If you close the terminal before the lesson is written, the page tells you, and you can click **Create lesson** again.
+While you wait, the list says "being written…" beside the feature. If you ask for the same lesson again, Feature Trail tells you that Claude Code is already writing it.
+
+If Claude Code stops without writing the lesson, for example because you answered no, the list keeps saying "being written…". Close the terminal of that feature. The page then says that the terminal was closed, and you can click **Create lesson** again.
 
 ### Inside a lesson
 
