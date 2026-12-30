@@ -25,15 +25,15 @@ You write a list of a project's features, and lessons that walk through how each
 **Which feature is meant.** Match the argument to a feature's `id` or `name` in `index.json`, ignoring case. A different wording is fine when it can only mean one feature ("sign in" for Login).
 
 - `index.json` does not exist: create the list first and put it in place, then carry on with the lesson or lessons.
-- The feature is not in the list: tell the user which features exist, add that `/feature-trail add <words>` puts a missing one in the list, and stop. Write no lesson.
+- The feature is not in the list: name the closest matches, at most 10, and say how many features the list has. Add that `/feature-trail add <words>` puts a missing one in the list, and stop. Write no lesson.
 
 **Running `/feature-trail` again** updates the list. Run the checker first, without `--finish` (see the last step). It names the first lines that are out of date, so the others need no second read. If it reports that `index.json` itself is invalid, it checked no first lines: read every first line as for a new list, and carry over what you can still read in the old one.
 
 Read the whole old `index.json` before you write anything. Then find the features again by the rules under "Finding the features", as if there were no list, because an older list may have stopped at 20 or 80 features.
 
-- Every feature that is still there keeps its `id`, its `lesson` value and its `asked` flag, also when its area changes. The `id` ties it to its lesson and to the reader's progress. Correct the `start` points that are out of date.
-- **A feature with `"asked": true` stays,** even where the rules would not list it, because the user asked for it. If its code moved, correct `start`. Drop it only when its code is gone from the project, and name it in your reply.
-- Leave out any other feature whose code is gone.
+- Every feature whose code is still in the project stays, also when you did not find it again or the rules would not list it. This matters most for one with `"asked": true`, because the user asked for it.
+- It keeps its `id`, its `lesson` value and its `asked` flag, also when its area changes. The `id` ties it to its lesson and to the reader's progress. If its code moved, correct `start`.
+- Drop a feature only when its code is gone, and name it in your reply.
 - When the result has more than 15 features, sort all of them into areas, the old ones too, so that no `Features` group is left beside the areas.
 
 **For `all`,** run the checker without `--finish` before you write any lesson.
@@ -72,13 +72,15 @@ Each feature needs **the first line** (`start`): the line of the project's own c
 
 Build every list, new or updated, in the work file `.featuretrail/index.next.json`. It has the format of `index.json`; `format.md`, in the same folder as this file, describes the fields. Leave `index.json` alone until the end, so that the reader never sees half a list and an interrupted update loses nothing.
 
-1. Work out the areas from the app's navigation and write them in a message, not in a file. They are your plan, and they show the user what is coming. In a small project they are its two groups.
+1. Work out the areas from the app's navigation and write them in a message, not in a file. They are your plan and show the user what is coming. In a small project they are its two groups.
 2. Take the first area. Find its features and their first lines, then save the work file with that area in it.
 3. Do the same for each further area, one at a time. Add it with Edit after the last feature in the file, because writing the whole file again takes longer with every area. Save after each area: what is saved survives an interruption.
 4. `Behind the scenes` comes last.
-5. When every area is in, run the checker with `--finish` (see the last step). It puts the work file in place as `index.json`.
+5. Compare the project's routes, pages and commands with the work file once, because the navigation does not show everything. Add what is missing, in a new area if none fits.
+6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. Add every feature that is missing, unless its code is gone.
+7. Run the checker with `--finish` (see the last step). It puts the work file in place as `index.json`.
 
-**Look for a work file before you start.** One that is already there is an unfinished list from a run that was interrupted. Its areas were saved whole, so keep them. Check that their first lines are still where the file says (a search is enough) and correct the ones that moved. Then carry on with the areas that are missing. If the file is not valid JSON, write it anew.
+**Look for a work file before you start.** One that is already there is an unfinished list from a run that was interrupted. If there is also an `index.json`, that run was an update: read `index.json` and apply the rules under "Running `/feature-trail` again". The areas in the work file were saved whole, so keep them and their names. Check that their first lines are still where the file says (a search is enough) and correct the ones that moved. The plan was only in a message and is lost, so work out the areas again and carry on with the missing ones. If the file is not valid JSON, write it anew.
 
 ## Adding what the user asks for
 
@@ -86,16 +88,16 @@ Build every list, new or updated, in the work file `.featuretrail/index.next.jso
 
 If there is no `index.json`, or there is a work file, write or complete the whole list first, up to and including `--finish`, then carry on here. An unfinished work file cannot wait, because the `--finish` at the end of this command would put it in place over your additions.
 
-Run the checker without `--finish`. If it reports that `index.json` itself is invalid, add nothing, give the user the problems and suggest `/feature-trail`, which writes the list again. Otherwise:
+Run the checker without `--finish`. If it reports that `index.json` itself is invalid, stop: add nothing, run nothing more, give the user the problems and suggest `/feature-trail`, which writes the list again. Otherwise:
 
 1. Search the project for the words: folder and file names, routes, menu labels, button texts, names of services.
 2. Add every feature a user can do there that is not in the list yet, by the usual test ("With this project I can ..."). What nobody clicks but the user asked about, such as a connection to an outside service, goes in `Behind the scenes`.
-3. Put each one in the area where the app's navigation has it, beside the features already there. In a small project that is `Features`. If no area fits, make a new one, named as the app names it or else by the user's words. It may hold fewer than 3 features.
-4. Give each one `"asked": true`, and give the same flag to every feature that was already listed and matches the words. An update keeps a feature with this flag.
+3. Put each of the others in the area where the app's navigation has it, beside the features already there. In a small project that is `Features`. If no area fits, make a new one, named as the app names it or else by the user's words. It may hold fewer than 3 features.
+4. Give every feature you add `"asked": true`, and give the same flag to every feature that was already listed and matches the words. An update keeps a feature with this flag.
 
-Edit `index.json` directly, without a work file, and change nothing else in it: remove, rename and move no other feature. If nothing in the code matches the words, add nothing and say so. Write no lessons.
+Edit `index.json` directly, without a work file, and change nothing else in it: remove, rename and move no other feature. Find everything first and then make the edits together, new features before flags on listed ones: VS Code takes the first change as the end of the request, and an interruption between edits would lose the rest. If nothing in the code matches the words, add nothing and say so. Write no lessons.
 
-End with the checker and `--finish`, also when you added nothing.
+End with the checker and `--finish`, also when nothing matched.
 
 ## Writing a lesson
 
@@ -185,7 +187,7 @@ node "<skill folder>/check.mjs" "<project root>"
 
 This only checks, and ignores the work file. Leave a work file alone when you write lessons.
 
-Each problem starts with the file it is in. A problem in `.featuretrail/index.next.json` means the list was not put in place: correct the work file and run `--finish` again. Once the list is in place the work file is gone, so make any later correction in `index.json` itself. For the other problems, what you do depends on whether you wrote that part in this run:
+Each problem starts with the file it is in. A problem in `.featuretrail/index.next.json` means the list was not put in place: correct the work file and run `--finish` again. Once the list is in place, make any later correction in `index.json` itself. If the checker warned that the work file could not be removed, do not run `--finish` again until it is deleted, because that would put the old work file over your corrections. Use the plain check and ask the user to delete the file. For the other problems, what you do depends on whether you wrote that part in this run:
 
 - **What you wrote in this run:** fix every problem and run the same command again. Do not reply while any are left that you can fix. `format.md` explains the messages. After `/feature-trail` this is the whole list, after `add` the features you added, and after a lesson the lesson and its feature in `index.json`.
 - **Any other lesson:** leave the file exactly as it is, and list the lesson in your reply as out of date. Its code has changed since it was written, so its explanations may be wrong too. Correcting only the line would remove the "code changed" warning in VS Code and make a wrong lesson look right.
@@ -193,7 +195,7 @@ Each problem starts with the file it is in. A problem in `.featuretrail/index.ne
 
 When everything is up to date, the checker prints a line starting with `OK:`. If the only problems left are in parts you did not write in this run, it never prints that, and you are still finished.
 
-**After `warning: asked feature <id> is not in the new list`,** which can appear beside `OK:`, look for that feature's code once more. If the code is gone from the project, name the feature in your reply. Otherwise put the feature back in `index.json` and run `--finish` again. The old list has been replaced by now, so take the entry from what you read at the start, with `"asked": true`, and with its `lesson` value if that lesson file exists. The warning is printed only once.
+**After a warning that a feature is not in the new list** (`asked feature <id> is not in the new list` or `feature <id> of the old list is not in the new list`), which can appear beside `OK:`, look for that feature's code once more. If the code is gone from the project, name the feature in your reply. Otherwise put it back in `index.json` and run `--finish` again. The old list has been replaced by now, so take the entry from what you read before, with its `asked` flag, and with its `lesson` value if that lesson file exists. The warning is printed only once.
 
 - For a snippet on the wrong line, open the file and look before you change the number. The same text can appear twice.
 - For a `start` that no longer matches in a feature you wrote in this run, read the code and find where that feature starts now.
@@ -206,7 +208,8 @@ If Node is not installed, compare every snippet with its line yourself and tell 
 
 Keep it short and in plain words. Include whichever of these apply:
 
-- Features you left out of the list on purpose, asked features whose code is gone, and any broken path or bug you found.
+- Features you left out of the list on purpose, and any broken path or bug you found.
+- After an update: every feature of the old list that is no longer in the new one, and why.
 - For `add`: what you added and in which area, what matched but was already in the list, or that nothing in the code matches. Then how to get a lesson: `/feature-trail <id>`.
 - For each lesson you wrote: the line about what was left out, from "Choose the steps", and any steps you joined to stay within 30.
 - Lessons that are out of date and that you did not touch, each with the command that refreshes it: `/feature-trail <id>`.

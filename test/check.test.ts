@@ -240,6 +240,18 @@ describe('finishList', () => {
     expect(existsSync(workFile())).toBe(false);
   });
 
+  it('warns about every feature of the old list that is not in the new list, in the old order', () => {
+    const index = readIndex();
+    const { lesson, ...plain } = index.features[0];
+    index.features = [{ ...plain, id: 'a' }, { ...plain, id: 'b', asked: true }, { ...plain, id: 'c' }];
+    writeFileSync(indexFile(), JSON.stringify(index));
+    writeWork((list) => list.features.splice(1));
+    expect(finishList(copy)).toEqual({
+      problems: [],
+      warnings: ['asked feature b is not in the new list', 'feature c of the old list is not in the new list'],
+    });
+  });
+
   it.each([
     ['missing', () => rmSync(indexFile())],
     ['invalid', () => writeFileSync(indexFile(), '{')],
@@ -358,9 +370,8 @@ describe('command line', () => {
 
   it('finishes the current folder when only --finish is given', () => {
     writeWork((index) => index.features.splice(1, 1));
-    expect(execFileSync('node', [script, '--finish'], { cwd: copy, encoding: 'utf8' })).toBe(
-      'OK: 2 features, 1 lesson\n',
-    );
+    const result = spawnSync('node', [script, '--finish'], { cwd: copy, encoding: 'utf8' });
+    expect(result.stdout).toBe('OK: 2 features, 1 lesson\n');
   });
 
   it('exits 1 without OK when the work file is invalid', () => {

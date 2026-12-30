@@ -86,7 +86,7 @@ Checker and library (`lib.mjs`, `check.mjs`): `MAX_FEATURES` and `MAX_AREAS` and
 **Finishing a list.** `check.mjs <root> --finish` does this, in order, and then the usual check:
 
 1. If `.featuretrail/index.next.json` exists and is not a valid list, print its problems (with that file's name), change nothing and exit with 1.
-2. If it exists and is valid: give every feature in it the `lesson` value `lessons/<id>.json` when that file exists and no `lesson` value when it does not; print `warning: asked feature <id> is not in the new list` for every feature of the old `index.json` that has `"asked": true` and is missing; then put the result in place as `index.json` (written beside it and renamed, so that a reader never sees half a file) and delete the work file.
+2. If it exists and is valid: give every feature in it the `lesson` value `lessons/<id>.json` when that file exists and no `lesson` value when it does not; print `warning: asked feature <id> is not in the new list` for every feature of the old `index.json` that has `"asked": true` and is missing, and `warning: feature <id> of the old list is not in the new list` for every other missing feature of a valid old list (the skill puts such a feature back if its code is still there and otherwise names it in the reply); then put the result in place as `index.json` (written beside it and renamed, so that a reader never sees half a file) and delete the work file.
 3. If there is no work file: set the modification time of `index.json` to now. Nothing else changes. This tells the extension that a run which changed nothing has ended.
 
 Without `--finish` the checker behaves as in 0.2 and ignores the work file. The extension never reads the work file.

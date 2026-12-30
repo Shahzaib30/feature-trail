@@ -39,7 +39,7 @@ Two kinds of file, both plain JSON with no comments, in `.featuretrail/` at the 
 
 A list is built in `.featuretrail/index.next.json`, which has the same format, and the extension never reads it. `check.mjs` with `--finish` does this:
 
-- **The work file is there and valid:** each feature gets its `lesson` value if `lessons/<id>.json` exists, and loses it if not. The list then replaces `index.json`, and the work file is removed.
+- **The work file is there and valid:** each feature gets its `lesson` value if `lessons/<id>.json` exists, and loses it if not. The list then replaces `index.json`, and the work file is removed. A warning names every feature of the old list that the new one does not have.
 - **The work file breaks a rule above:** its problems are printed and nothing changes.
 - **There is no work file:** the content of `index.json` stays as it is. Only its modification time is set, which tells the extension that the run has ended.
 
@@ -114,5 +114,5 @@ A line starting with `warning:` does not fail the check and can appear beside `O
 | Warning | What to do |
 | --- | --- |
 | `<lesson file>: 3 steps; a trigger, a save or a result is probably missing` | The lesson has fewer than 4 steps. If you wrote it in this run, look at the step choice again. |
-| `asked feature <id> is not in the new list` | Put the feature back, or name it in your reply if its code is gone. SKILL.md describes how. |
-| `.featuretrail/index.next.json could not be removed; delete it` | The new list is in place. Ask the user to delete this file, because the next run would take it for an unfinished list. |
+| `asked feature <id> is not in the new list` or `feature <id> of the old list is not in the new list` | Put the feature back if its code is still there; otherwise name it in your reply. SKILL.md describes how. |
+| `.featuretrail/index.next.json could not be removed; delete it` | The new list is in place. Ask the user to delete this file, and until then do not run `--finish` again: it would put this file over the list once more. |

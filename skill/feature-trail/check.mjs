@@ -89,7 +89,9 @@ export function finishList(root, now = new Date()) {
   const old = readJson(root, INDEX, validateIndex, []);
   const ids = new Set(list.features.map((feature) => feature.id));
   for (const { id, asked } of old?.features ?? []) {
-    if (asked && !ids.has(id)) warnings.push(`asked feature ${id} is not in the new list`);
+    if (ids.has(id)) continue;
+    const missing = asked ? `asked feature ${id}` : `feature ${id} of the old list`;
+    warnings.push(`${missing} is not in the new list`);
   }
 
   const text = `${JSON.stringify(list, null, 2)}\n`;
