@@ -41,7 +41,7 @@ Claude Code may ask for your permission in the terminal before it writes files o
 
 When Claude Code is done, the features appear in the side bar.
 
-If you used an older version of Feature Trail, your copy of the skill is old. The next time you ask Claude Code for a list or a lesson, Feature Trail asks to update it. Choose **Update**.
+If you used an older version of Feature Trail, your copy of the skill is old. The next time you click **Create the feature list**, **Update Feature List**, **Create lesson** or the **Refresh** button inside a lesson, Feature Trail asks to update it. Choose **Update**. If you type the commands yourself, click one of these first.
 
 ## The list of features
 
@@ -58,6 +58,8 @@ Each feature shows an icon and a few words. They tell you its state:
 | code changed, or cannot be shown (a warning mark) | A line that Feature Trail points at is gone, or the lesson file is broken. |
 
 Rest the mouse on a feature to read what it does.
+
+A list made by an older version stays as it is until you click **Update Feature List**.
 
 The **Update Feature List** button (the sparkle icon at the top of the list) has Claude Code read your project again, for example after you added a feature. It asks first. Lessons you already have are kept.
 
@@ -81,6 +83,8 @@ Click a feature in the list. If it has no lesson yet, you see two buttons:
 
 - **Create lesson** asks Claude Code to write one.
 - **Open first line** opens the line of code where the feature begins. It shows that one line only. To walk through the other steps, you need a lesson.
+
+If Feature Trail cannot find Claude Code on your computer, you see **Open first line** and a command to copy instead.
 
 ### After you click Create lesson
 
