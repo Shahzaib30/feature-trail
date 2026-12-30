@@ -1,5 +1,7 @@
 # Feature Trail: design
 
+Superseded in part by 2026-12-30-large-projects-design.md (groups, the feature limit, the no-lesson panel).
+
 Date: 2026-12-27. Working name: **Feature Trail** (no VS Code extension with this name was found on the Marketplace on this date).
 
 ## Intent

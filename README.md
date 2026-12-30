@@ -14,10 +14,10 @@ The lessons are written by Claude Code, Anthropic's AI coding tool that runs in 
 
 ## Install
 
-Feature Trail is installed from a .vsix file, which is a packaged VS Code extension. Open a terminal in the folder that has `feature-trail-0.1.0.vsix` and run:
+Feature Trail is installed from a .vsix file, which is a packaged VS Code extension. Open a terminal in the folder that has `feature-trail-0.2.0.vsix` and run:
 
 ```
-code --install-extension feature-trail-0.1.0.vsix
+code --install-extension feature-trail-0.2.0.vsix
 ```
 
 Or do it inside VS Code: open the Extensions view (the icon with the small squares in the bar at the side), click the **...** menu at its top, choose **Install from VSIX...** and pick the file.
@@ -41,11 +41,31 @@ Claude Code may ask for your permission in the terminal before it writes files o
 
 When Claude Code is done, the features appear in the side bar.
 
+If you used an older version of Feature Trail, your copy of the skill is old. The next time you ask Claude Code for a list or a lesson, Feature Trail asks to update it. Choose **Update**.
+
+## The list of features
+
+A large project is sorted into areas, such as "Clients" or "Billing". The list can hold up to 80 features. Click the name of an area to open or close it. The number beside it says how many features it has. When there are more than 20 features, only the first area starts open. A small project has just the groups `Features` and `Behind the scenes`. `Behind the scenes` is for things nobody clicks, such as settings.
+
+Each feature shows an icon and a few words. They tell you its state:
+
+| Words beside the name | What it means |
+| --- | --- |
+| no lesson yet (a dash) | Claude Code has not written a lesson for this feature. |
+| being written… (a spinning circle) | You asked for the lesson and Claude Code is writing it now. |
+| lesson ready (a book) | There is a lesson to read. |
+| finished (a tick) | You have seen every step of the lesson. |
+| code changed, or cannot be shown (a warning mark) | A line that Feature Trail points at is gone, or the lesson file is broken. |
+
+Rest the mouse on a feature to read what it does.
+
+The **Update Feature List** button (the sparkle icon at the top of the list) has Claude Code read your project again, for example after you added a feature. It asks first. Lessons you already have are kept.
+
 ## The three commands
 
-Feature Trail can type two of these commands for you. **Create the feature list** types `/feature-trail`. **Create lesson** and **Refresh**, which you find inside a feature, type the command for that one feature.
+Feature Trail can type two of these commands for you. **Create the feature list** and **Update Feature List** type `/feature-trail`. **Create lesson** and **Refresh**, which you find inside a feature, type the command for that one feature.
 
-To update the list later, open the Command Palette (the search box for VS Code commands, Ctrl+Shift+P, or Cmd+Shift+P on a Mac) and choose **Feature Trail: Create Feature List**. It creates the list or updates the one you have.
+To update the list later, use the **Update Feature List** button. You can also open the Command Palette (the search box for VS Code commands, Ctrl+Shift+P, or Cmd+Shift+P on a Mac) and choose **Feature Trail: Update Feature List**.
 
 You can also type any of the commands yourself, and `/feature-trail all` has no button. Start Claude Code first: open a terminal in your project folder (in VS Code: the **Terminal** menu, then **New Terminal**), type `claude` and press Enter. Then type the command.
 
@@ -53,15 +73,26 @@ You can also type any of the commands yourself, and `/feature-trail all` has no 
 | --- | --- |
 | `/feature-trail` | Writes or updates the list of features. It writes no lessons. |
 | `/feature-trail login` | Writes the lesson for one feature, or writes it again. Use the name of your feature in place of `login`. |
-| `/feature-trail all` | Writes a lesson for every feature that has none, and rewrites lessons that the check finds a problem in. Lessons that are already good are skipped. |
+| `/feature-trail all` | Writes a lesson for every feature that has none, and rewrites lessons that the check finds a problem in. Lessons that are already good are skipped. If there are more than 10 to write, it asks you before it starts. |
 
 ## Reading a lesson
 
-Click a feature in the list. If it has no lesson yet, **Start here** opens the line where the feature begins, and **Create lesson** asks Claude Code to write one.
+Click a feature in the list. If it has no lesson yet, you see two buttons:
+
+- **Create lesson** asks Claude Code to write one.
+- **Open first line** opens the line of code where the feature begins. It shows that one line only. To walk through the other steps, you need a lesson.
+
+### After you click Create lesson
+
+1. A terminal opens and Claude Code starts to work. It takes about a minute.
+2. Claude Code may ask for permission to save the file or to run the check. Look at the terminal and answer yes, or it will keep waiting.
+3. The page changes by itself when the lesson is ready. It shows step 1 and opens its code. You do not need to click anything.
+
+While you wait, the list says "being written…" beside the feature. If you close the terminal before the lesson is written, the page tells you, and you can click **Create lesson** again.
+
+### Inside a lesson
 
 In a lesson, click a box in the diagram, or use **Previous** and **Next** (or the left and right arrow keys). The line of code for that step is highlighted. **Common changes** shows which step to edit for typical small changes.
-
-A tick in the list means you have read every step of that lesson.
 
 A warning mark means that a line the lesson points at is gone. Click **Refresh** inside the lesson to have Claude Code write it again. No warning does not mean the lesson is still right.
 
@@ -101,3 +132,10 @@ Which steps you have read is not stored in this folder.
 ## Licence
 
 MIT. See `LICENSE.txt`.
+
+## What changed in 0.2
+
+- Each feature in the list shows its state: no lesson yet, being written, lesson ready, finished, or a warning.
+- **Create lesson** says what will happen, shows that Claude Code is writing, and shows the lesson when it is ready.
+- A new **Update Feature List** button, which asks first.
+- A large project is sorted into areas, with up to 80 features.
