@@ -14,7 +14,7 @@ import type { Writing } from './writing';
 /** What media/lesson.js sends. */
 type Message =
   | { type: 'select'; index: number }
-  | { type: 'open' | 'prev' | 'next' | 'refresh' | 'create' | 'start' | 'copy' };
+  | { type: 'open' | 'prev' | 'next' | 'refresh' | 'create' | 'start' | 'copy' | 'rewrite' };
 
 interface Events {
   /** A step was finished. */
@@ -125,7 +125,10 @@ export class LessonPanel implements vscode.Disposable {
         break;
       case 'create':
       case 'refresh':
-        void vscode.commands.executeCommand('featureTrail.createLesson', id);
+        void writeLesson(id);
+        break;
+      case 'rewrite':
+        void rewriteLesson(id);
         break;
       case 'copy':
         void vscode.env.clipboard.writeText(lessonCommand(id));
@@ -234,6 +237,15 @@ async function makeRoomBeside(): Promise<void> {
   const groups = vscode.window.tabGroups.all;
   if (groups.length !== 1 || groups[0].tabs.length > 0) return;
   await vscode.commands.executeCommand('vscode.setEditorLayout', { orientation: 0, groups: [{}, {}] });
+}
+
+const writeLesson = (featureId: string) => vscode.commands.executeCommand('featureTrail.createLesson', featureId);
+
+/** The lesson there is gets replaced, so this asks first. */
+async function rewriteLesson(featureId: string): Promise<void> {
+  const question = 'Claude Code will write this lesson again from the code. It replaces the lesson you have.';
+  const choice = await vscode.window.showInformationMessage(question, { modal: true }, 'Write again');
+  if (choice === 'Write again') await writeLesson(featureId);
 }
 
 /** The command a reader without Claude Code is given to run. */

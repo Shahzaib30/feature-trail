@@ -52,10 +52,13 @@ export interface RenderOptions {
   cspSource: string;
 }
 
-type Action = 'open' | 'prev' | 'next' | 'refresh' | 'create' | 'start' | 'copy';
+type Action = 'open' | 'prev' | 'next' | 'refresh' | 'create' | 'start' | 'copy' | 'rewrite';
 
 /** lesson.css lays a row out in this many columns. */
 const STEPS_PER_ROW = 4;
+
+/** A lesson with more steps than this has its diagram in a box of its own, so that the text stays near. */
+const LONG_LESSON = 9;
 
 export function renderLesson(view: LessonView, opts: RenderOptions): string {
   const csp = `default-src 'none'; style-src ${esc(opts.cspSource)}; script-src 'nonce-${esc(opts.nonce)}'`;
@@ -88,7 +91,7 @@ ${view.example ? `<p class="quiet">The example: ${esc(view.example)}</p>` : ''}
 }
 
 function lesson(view: LessonView): string {
-  return [notice(view), diagram(view), currentStep(view), commonChanges(view)].join('\n');
+  return [notice(view), diagram(view), currentStep(view), commonChanges(view), writeAgain(view)].join('\n');
 }
 
 /** What to know before reading the steps. While Claude is at work there is nothing to refresh. */
@@ -117,7 +120,8 @@ function diagram(view: LessonView): string {
   const rows = wrapRows(view.steps.length, STEPS_PER_ROW).map(
     (row) => `<div class="row">${row.map((index) => box(view, index)).join('<span class="arrow"></span>')}</div>`,
   );
-  return `<nav class="flow" aria-label="Steps">
+  const long = view.steps.length > LONG_LESSON ? ' long' : '';
+  return `<nav class="flow${long}" aria-label="Steps">
 ${rows.join('\n<div class="turn"><span class="head"></span></div>\n')}
 </nav>`;
 }
@@ -169,6 +173,12 @@ ${items.join('\n')}
 </section>`;
 }
 
+/** A lesson can be thin and still pass the check, so it can be asked for again at any time. */
+function writeAgain({ writing }: LessonView): string {
+  if (writing === 'writing') return '';
+  return `<section><div class="controls">${button('rewrite', 'Write this lesson again')}</div></section>`;
+}
+
 function noLesson(view: LessonView): string {
   const startMissing = view.startStatus === 'missing';
   const warning = startMissing
@@ -215,7 +225,7 @@ ${startNote}
           button('refresh', 'Refresh', { primary: true }),
         ]
       : [
-          "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes a minute or two and may ask permission to save the file: answer yes.",
+          "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It usually takes a few minutes and may ask permission to save the file: answer yes.",
           button('create', 'Create lesson', { primary: true }),
         ];
     return `${stopped}

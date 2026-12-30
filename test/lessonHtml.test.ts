@@ -49,7 +49,7 @@ const buttons = (html: string) => [...html.matchAll(/<button[^>]*data-action[^>]
 const stepClasses = (html: string) => [...html.matchAll(/class="(step[^"]*)"/g)].map((match) => match[1]);
 
 const EXPLAINED =
-  "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes a minute or two and may ask permission to save the file: answer yes.";
+  "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It usually takes a few minutes and may ask permission to save the file: answer yes.";
 const CLOSED = 'The terminal was closed before the lesson was written.';
 const EXITED = 'Claude stopped before the lesson was written. The terminal shows why.';
 const STOPPED = '<p class="quiet">If Claude stopped without writing it, close the terminal. Create lesson comes back.</p>';
@@ -116,6 +116,52 @@ describe('a lesson', () => {
     expect(html).toContain('Edit the catch block.');
     expect(renderLesson(view({ changes: [] }), opts)).not.toContain('Common changes');
   });
+});
+
+describe('a long lesson', () => {
+  it('shows a box for each of 30 steps and marks one of them', () => {
+    const html = renderLesson(view({ steps: 30, current: 17 }), opts);
+    expect(stepClasses(html)).toHaveLength(30);
+    expect(stepClasses(html).filter((classes) => classes.split(' ').includes('current'))).toHaveLength(1);
+    expect(stepClasses(html)[17]).toContain('current');
+    expect(html.match(/aria-current="step"/g)).toHaveLength(1);
+  });
+
+  it('puts the diagram in a box of its own only above 9 steps', () => {
+    const flow = (steps: number) => tag(renderLesson(view({ steps }), opts), 'aria-label="Steps"');
+    expect(flow(9)).toContain('class="flow"');
+    expect(flow(10)).toContain('class="flow long"');
+  });
+});
+
+describe('Write this lesson again', () => {
+  const LABEL = 'Write this lesson again';
+
+  it.each<Options>([{}, { stale: true }, { writing: 'stopped' }, { writing: 'stopped', stoppedBy: 'exited' }])(
+    'ends the lesson, after the common changes (%o)',
+    (rest) => {
+      const html = renderLesson(view(rest), opts);
+      expect(buttons(html).at(-1)).toBe(LABEL);
+      expect(tag(html, 'data-action="rewrite"')).toContain('class="button"');
+      expect(html.indexOf('data-action="rewrite"')).toBeGreaterThan(html.indexOf('Common changes'));
+    },
+  );
+
+  it('is there without common changes too', () => {
+    expect(buttons(renderLesson(view({ changes: [] }), opts)).at(-1)).toBe(LABEL);
+  });
+
+  it('is not there while Claude writes the lesson', () => {
+    expect(renderLesson(view({ writing: 'writing' }), opts)).not.toContain(LABEL);
+  });
+
+  it.each<Options>([{}, { claudeFound: false }, { lessonError: 'login.json: not valid JSON' }])(
+    'is not there without a lesson (%o)',
+    (rest) => {
+      const html = renderLesson(view({ hasLesson: false, steps: 0, changes: [], ...rest }), opts);
+      expect(html).not.toContain(LABEL);
+    },
+  );
 });
 
 describe('when code changed', () => {

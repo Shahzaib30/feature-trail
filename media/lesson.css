@@ -227,6 +227,17 @@ button:focus-visible {
   transform: rotate(45deg);
 }
 
+/* A long lesson has its diagram in a box that scrolls, so that the text of the step stays near it */
+.flow.long {
+  position: relative;
+  max-height: max(180px, 45vh);
+  overflow-y: auto;
+  /* Room for the focus ring, which the box would otherwise cut off */
+  margin-inline: -6px;
+  padding: 6px;
+  border-block: 1px solid var(--line);
+}
+
 /* Arrows: a line, and a head made of two sides of a turned square */
 
 .arrow,

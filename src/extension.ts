@@ -79,6 +79,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.workspace.onDidDeleteFiles(reloadSoon),
     vscode.workspace.onDidRenameFiles(reloadSoon),
     vscode.workspace.onDidChangeWorkspaceFolders(reloadSoon),
+    // The command the page gives to copy names the model.
+    vscode.workspace.onDidChangeConfiguration((change) => {
+      if (change.affectsConfiguration('featureTrail.model')) panel.redraw();
+    }),
     // Code is often changed outside VS Code, for example by Claude Code in a terminal.
     vscode.window.onDidChangeWindowState(({ focused }) => focused && reloadSoon()),
     view.tree.onDidChangeVisibility(({ visible }) => visible && reloadSoon()),

@@ -97,12 +97,12 @@ export function registerClaudeCommands(
     }
   }
 
+  /** Without a folder there is nothing to ask Claude about. */
+  const sayNoFolder = () => void vscode.window.showInformationMessage('Open a project folder first.');
+
   /** Runs Claude where the user can see it. Without Claude on the PATH, hands over the command instead. */
   async function ask(wanted: Ask): Promise<void> {
-    if (root === undefined) {
-      void vscode.window.showInformationMessage('Open a project folder first.');
-      return;
-    }
+    if (root === undefined) return sayNoFolder();
     const key = askKey(wanted);
     if (alreadyWriting(key)) return;
     if (blockedByList(wanted, writing.status(LIST_KEY))) {
@@ -162,6 +162,8 @@ export function registerClaudeCommands(
 
   /** Asks which feature is missing from the list and has Claude Code look for it. */
   async function addFeature(): Promise<void> {
+    // Before the box, so that nothing is typed into it for nothing.
+    if (root === undefined) return sayNoFolder();
     if (alreadyWriting(LIST_KEY)) return;
     const input = await vscode.window.showInputBox({
       title: 'Add a feature',

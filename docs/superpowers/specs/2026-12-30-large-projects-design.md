@@ -1,5 +1,7 @@
 # Feature Trail 0.2: large projects and a clearer first lesson
 
+Superseded in part by 2026-12-30-whole-project-design.md (the feature and area limits, the steps in a lesson, the no-lesson explanation).
+
 Approved by the owner on 30 December 2026, after the first use on a large project (amindar-pms: 2,500 files, over 50 pages).
 
 ## Why
