@@ -62,7 +62,7 @@
     "commands": [
       {
         "command": "featureTrail.refresh",
-        "title": "Refresh",
+        "title": "Reload",
         "category": "Feature Trail",
         "icon": "$(refresh)"
       },
@@ -103,7 +103,7 @@
       "view/title": [
         {
           "command": "featureTrail.updateList",
-          "when": "view == featureTrail.features && featureTrail.state == ok",
+          "when": "view == featureTrail.features && featureTrail.state == ok || view == featureTrail.features && featureTrail.state == invalid",
           "group": "navigation@1"
         },
         {

@@ -2,7 +2,16 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { claudeCommand, copySkill, fileStamp, findOnPath, isRepeat, skillCurrent, skillInstalled } from '../src/claude';
+import {
+  claudeCommand,
+  copySkill,
+  fileStamp,
+  findOnPath,
+  isRepeat,
+  skillCurrent,
+  skillInstalled,
+  terminalName,
+} from '../src/claude';
 
 const SKILL_FILES = ['SKILL.md', 'check.mjs', 'example-lesson.json', 'format.md', 'lib.mjs'];
 const skillSource = join(__dirname, '..', 'skill', 'feature-trail');
@@ -18,6 +27,13 @@ describe('claudeCommand', () => {
     expect(() => claudeCommand('$(id)')).toThrow();
     expect(() => claudeCommand('')).toThrow();
     expect(() => claudeCommand('add-note\nrm -rf ~')).toThrow();
+  });
+});
+
+describe('terminalName', () => {
+  it('says which lesson the terminal is for, or that it is for the list', () => {
+    expect(terminalName('add-note')).toBe('Feature Trail: add-note');
+    expect(terminalName()).toBe('Feature Trail: feature list');
   });
 });
 

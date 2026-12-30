@@ -13,6 +13,9 @@ export function claudeCommand(featureId?: string): string {
   return `claude "/feature-trail ${featureId}"`;
 }
 
+/** What the terminal of a request is called, so that the reader can tell two of them apart. */
+export const terminalName = (featureId?: string): string => `Feature Trail: ${featureId ?? 'feature list'}`;
+
 const REPEAT_WINDOW = 5000;
 
 export interface ClaudeRequest {
