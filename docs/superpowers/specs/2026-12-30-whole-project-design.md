@@ -119,7 +119,7 @@ It then starts Claude with `/feature-trail add <text>` in a terminal named `Feat
 - `add` changes `index.json` itself, without a work file, and changes nothing else in it: no other feature is removed, renamed or moved. It ends with `--finish` like every list command, also when it added nothing.
 - Reply: what was added and in which area; what matched but was already there; and if nothing in the code matches, say so and add nothing.
 - Write no lessons. End with how to get one.
-- `add` followed by words is this command, with one exception: when the words after `/feature-trail`, taken whole, are exactly a listed feature's name or id (letter case aside), it is a request for that feature's lesson. `/feature-trail add` with nothing after it means a feature whose `id` or name is "add", as before. New ids must not be `all` or `add` (skill rule only; the checker keeps rejecting only `all`, so no existing list becomes invalid).
+- `add` followed by words is always this command. When the words after `/feature-trail`, taken whole, are also a listed feature's name, the reply ends with the command for that feature's lesson. `/feature-trail add` with nothing after it means a feature whose `id` or name is "add", as before. New ids must not be `all` or `add` (skill rule only; the checker keeps rejecting only `all`, so no existing list becomes invalid).
 
 **In the format.** A feature may have `"asked": true`. It is optional, must be a boolean when present, and `version` stays 1. The extension reads the field and does not show it (my call: no badge until someone asks for one).
 

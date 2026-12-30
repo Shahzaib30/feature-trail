@@ -101,7 +101,7 @@ You can also type any of the commands yourself, and `/feature-trail all` has no 
 | --- | --- |
 | `/feature-trail` | Writes or updates the list of features. It writes no lessons. |
 | `/feature-trail add integrations` | Adds to the list what your words describe. It writes no lessons. |
-| `/feature-trail login` | Writes the lesson for one feature, or writes it again. Use the name of your feature in place of `login`. |
+| `/feature-trail login` | Writes the lesson for one feature, or writes it again. Use the name of your feature in place of `login`. If the name starts with the word "add", click the feature in the list instead, because `add` followed by words adds to the list. |
 | `/feature-trail all` | Writes a lesson for every feature that has none, and rewrites lessons that the check finds a problem in. Lessons that are already good are skipped. If there are more than 10 to write, it asks you before it starts. |
 
 ## Which model writes

@@ -20,7 +20,7 @@ You write a list of a project's features, and lessons that walk through how each
 
 `.featuretrail/` goes in the project root: the folder Claude Code was started in. Write only inside `.featuretrail/`. Leave the project's own code as it is, even when you notice a bug; mention the bug in your reply.
 
-**`add` followed by words** is the command that adds to the list; see "Adding what the user asks for". But if the words after `/feature-trail`, taken whole, are exactly a listed feature's name or `id`, letter case aside, such as `add a note` for a feature named "Add a note", the user is asking for that feature's lesson. `/feature-trail add` with nothing after it means a feature whose `id` or name is "add".
+**`add` followed by words** is always the command that adds to the list, never a lesson; see "Adding what the user asks for". If the words after `/feature-trail`, taken whole, are also a listed feature's name, such as `add a note` for a feature named "Add a note", add as usual and end your reply with the command for that feature's lesson, `/feature-trail <id>`, in case that is what the user meant. `/feature-trail add` with nothing after it means a feature whose `id` or name is "add".
 
 **Which feature is meant.** Match the argument to a feature's `id` or `name` in `index.json`, ignoring case. A different wording is fine when it can only mean one feature ("sign in" for Login).
 
@@ -70,7 +70,7 @@ Each feature needs **the first line** (`start`): the line of the project's own c
 
 ### Write the list area by area
 
-Build every list, new or updated, in the work file `.featuretrail/index.next.json`. It has the format of `index.json`; `format.md`, in the same folder as this file, describes the fields. Leave `index.json` alone until the end, so that the reader never sees half a list and an interrupted update loses nothing.
+Build every list, new or updated, in the work file `.featuretrail/index.next.json`. It has the format of `index.json`; `format.md`, in the same folder as this file, describes the fields. Leave `index.json` alone until the end, so that the reader never sees half a list and an interrupted update loses nothing. This holds for an update of a long list too, however few features changed: do not edit `index.json` in its place. Write no other file either: no helper script and no notes. A script needs a permission the user may not give, and it stays behind in their project.
 
 1. Work out the areas from the app's navigation and write them in a message, not in a file. They are your plan and show the user what is coming. In a small project they are its two groups.
 2. Take the first area. Find its features and their first lines, then save the work file with that area in it.
@@ -132,7 +132,7 @@ Leave out code that only passes things along. If you have fewer than 4 steps, yo
 **Before you finish the lesson, walk the path once more** from the first line to the result and compare it with the steps. Add each moment that is missing. Your reply then says one of these about the lesson, because the reader cannot see for themselves what a lesson skips:
 
 - `Nothing important on this path was left out.`
-- `Left out:` and each moment with its reason, such as "Left out: the monthly report, because a timer builds it and no step of this feature asks for it." Code that only passes things along does not count.
+- `Left out:` and each moment with its reason, such as "Left out: the reminder email three days later, because a timer sends it and this example ends before then." Code that only passes things along does not count.
 
 When the lesson starts later than the user's own act, as for a feature that runs behind the scenes, also name under `Left out:` what lies between the act and the first step: the checks and the save that came before.
 
@@ -156,7 +156,7 @@ For this line: `if (!user || !(await verify(password, user.passwordHash))) retur
 
 Use everyday words. When a technical term is worth knowing, explain it in the same sentence the first time it appears anywhere in the lesson, then use it freely: "sends it to the server, the program that keeps the accounts". Read the finished lesson from the top and look at every word a non-programmer might stop at: server, request, route, database, token, API, hash, component, async. Each one is either explained where it first appears or replaced with a plain word.
 
-A sentence about what the user sees when something fails is only as wide as the code: say which failure keeps the window open, not "anything".
+A sentence about what the user sees when something fails is only as wide as the code: name the failure, as in "if the server refuses the note, the message stays in the box", not "if anything fails".
 
 ### 5. List 2 to 4 common changes
 
