@@ -24,7 +24,7 @@ You write a list of a project's features, and lessons that walk through how each
 - `index.json` does not exist: create the list first, then carry on with the lesson or lessons.
 - The feature is not in the list: tell the user which features exist, add that `/feature-trail` updates the list if the feature is new, and stop. Write no lesson.
 
-**Running `/feature-trail` again.** Update the existing list. Features that are still there keep their `id` and their `lesson` value. Add what is new, correct the `start` points, and remove features whose code is gone. Features may move to a new area. Their `id` and `lesson` values never change when they do.
+**Running `/feature-trail` again.** Run the checker first (see the last step). It names the first lines that are out of date, so the others need no second read. Then, on every run, find the features again by the rules under "Finding the features", as if there were no list, because an older list may have stopped at 20. Every feature that is still there keeps its `id` and its `lesson` value, also when its area changes. Add the features the list does not have, correct the `start` points, and remove features whose code is gone. When the result has more than 15 features, sort all of them into areas, the old ones too, so that no `Features` group is left beside the areas.
 
 **For `all`,** run the checker (see the last step) before you write any lesson.
 
@@ -53,7 +53,7 @@ Look where features are switched on: pages and routes, menus and buttons, comman
 
 Name each feature as the app does when it has a name for it. Put the areas, and the features inside each one, in the order a user meets them. If 80 is not enough, keep what a user meets first and say in your reply what you left out.
 
-Each feature needs **the first line** (`start`): the line of the project's own code that runs first when someone uses the feature. For a button that is the code that handles the click, not the top of the file or an import.
+Each feature needs **the first line** (`start`): the line of the project's own code that runs first when someone uses the feature. For a button that is the code that handles the click, not the top of the file or an import. A search result that shows the line with its number is enough to take the first line from. There is no need to open every file whole just for that.
 
 ## Writing a lesson
 

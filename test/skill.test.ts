@@ -30,6 +30,12 @@ describe('the Claude skill', () => {
     expect(skill).not.toContain('never write more than 20');
   });
 
+  it('finds the features again when it updates a list', () => {
+    const skill = read('skill/feature-trail/SKILL.md');
+    expect(skill).toContain('as if there were no list');
+    expect(skill).not.toContain('may move');
+  });
+
   it('calls a feature\'s starting point the first line', () => {
     for (const file of ['SKILL.md', 'format.md']) {
       expect(read(`skill/feature-trail/${file}`)).not.toContain('Start here');
