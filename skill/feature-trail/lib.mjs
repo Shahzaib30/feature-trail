@@ -28,10 +28,6 @@ export const BEHIND_THE_SCENES = 'Behind the scenes';
 
 export const MAX_GROUP = 40;
 
-// A longer list or more areas still loads; the checker only warns about them.
-export const MAX_FEATURES = 80;
-export const MAX_AREAS = 12;
-
 export const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 // "/feature-trail all" means every feature, so no single feature can be called that.
@@ -41,7 +37,7 @@ const RESERVED_ID = 'all';
 export const MAX_BYTES = 5 * 1024 * 1024;
 
 const MAX_SNIPPET = 120;
-const MAX_STEPS = 12;
+export const MAX_STEPS = 30;
 
 /**
  * `JSON.parse`, except that a byte order mark at the start is skipped. Some Windows editors add one.
@@ -156,6 +152,10 @@ function feature(data, path, ids, errors) {
   if (source.lesson !== undefined) {
     result.lesson = text(source.lesson, `${path}.lesson`, errors);
     if (result.lesson !== `lessons/${id}.json`) errors.push(`${path}.lesson: must be lessons/<id>.json`);
+  }
+  if (source.asked !== undefined) {
+    if (typeof source.asked === 'boolean') result.asked = source.asked;
+    else errors.push(`${path}.asked: must be true or false`);
   }
   return result;
 }

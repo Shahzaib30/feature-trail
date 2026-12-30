@@ -96,9 +96,29 @@ describe('good files', () => {
     expect(validateLesson(data)).toEqual({ ok: true, value: goodLesson() });
   });
 
-  it('accepts 12 steps and a 120 character snippet', () => {
+  it.each([true, false])('keeps asked %s on a feature', (asked) => {
+    const data = goodIndex();
+    data.features[0].asked = asked;
+    const result = validateIndex(data);
+    expect(result.ok && result.value.features[0].asked).toBe(asked);
+  });
+
+  it('leaves asked absent when a feature has none', () => {
+    const result = validateIndex(goodIndex());
+    expect(result.ok && 'asked' in result.value.features[0]).toBe(false);
+  });
+
+  it('accepts 200 features in 30 areas', () => {
+    const data = goodIndex();
+    const { lesson, ...plain } = data.features[0];
+    data.features = Array.from({ length: 200 }, (_, i) => ({ ...plain, id: 'f' + i, group: 'Area ' + (i % 30) }));
+    const result = validateIndex(data);
+    expect(result.ok && result.value.features).toHaveLength(200);
+  });
+
+  it('accepts 30 steps and a 120 character snippet', () => {
     const data = goodLesson();
-    data.steps = Array.from({ length: 12 }, (_, i) => ({ ...data.steps[0], id: 's' + (i + 1) }));
+    data.steps = Array.from({ length: 30 }, (_, i) => ({ ...data.steps[0], id: 's' + (i + 1) }));
     data.steps[0].snippet = 'x'.repeat(120);
     expect(validateLesson(data).ok).toBe(true);
   });
@@ -131,6 +151,14 @@ describe('bad index files', () => {
   });
 });
 
+describe('bad asked values', () => {
+  it('says that asked must be true or false', () => {
+    const data = goodIndex();
+    data.features[0].asked = 'yes';
+    expect(validateIndex(data)).toEqual({ ok: false, errors: ['features[0].asked: must be true or false'] });
+  });
+});
+
 describe('bad lesson files', () => {
   const cases: [string, string, (l: any) => unknown][] = [
     ['unsafe id', 'id', (l) => (l.id = '../login')],
@@ -140,13 +168,19 @@ describe('bad lesson files', () => {
     ['line zero', 'steps[0].line', (l) => (l.steps[0].line = 0)],
     ['fractional line', 'steps[0].line', (l) => (l.steps[0].line = 1.5)],
     ['no steps', 'steps', (l) => (l.steps = [])],
-    ['13 steps', 'steps', (l) => (l.steps = Array(13).fill(l.steps[0]))],
     ['duplicate step id', 'steps[1].id', (l) => (l.steps[1].id = 's1')],
     ['change pointing nowhere', 'changes[0].stepId', (l) => (l.changes[0].stepId = 'nope')],
     ['changes not a list', 'changes', (l) => delete l.changes],
   ];
   it.each(cases)('rejects %s', (_, field, change) => {
     expectError(mutated(goodLesson(), change, validateLesson), field);
+  });
+
+  it('says that a lesson of 31 steps is too long', () => {
+    const data = goodLesson();
+    data.steps = Array.from({ length: 31 }, (_, i) => ({ ...data.steps[0], id: 's' + (i + 1) }));
+    data.changes = [];
+    expect(validateLesson(data)).toEqual({ ok: false, errors: ['steps: must have 1 to 30 steps'] });
   });
 
   it('collects all errors', () => {

@@ -1,22 +1,17 @@
 // Checks that the files in .featuretrail/ are valid and point at real lines.
-// Usage: node check.mjs [project root]
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+// Usage: node check.mjs [project root] [--finish]
+// With --finish, a finished feature list in the work file is put in place before the check.
+import { existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  BEHIND_THE_SCENES,
-  locateSnippet,
-  MAX_AREAS,
-  MAX_BYTES,
-  MAX_FEATURES,
-  parseJson,
-  validateIndex,
-  validateLesson,
-} from './lib.mjs';
+import { locateSnippet, MAX_BYTES, parseJson, validateIndex, validateLesson } from './lib.mjs';
 
 /** @typedef {import('../../src/core/types').Anchor} Anchor */
 
 const FOLDER = '.featuretrail';
+const INDEX = `${FOLDER}/index.json`;
+// The list is built here and replaces the index only when it is finished.
+const WORK = `${FOLDER}/index.next.json`;
 
 /**
  * @param {string} root the project folder that holds .featuretrail/
@@ -33,10 +28,9 @@ export function runCheck(root) {
   /** @type {string[]} */
   const startProblems = [];
 
-  const indexPath = `${FOLDER}/index.json`;
-  const index = readJson(root, indexPath, validateIndex, problems);
+  const index = readJson(root, INDEX, validateIndex, problems);
   for (const [i, feature] of (index?.features ?? []).entries()) {
-    checkAnchor(root, feature.start, `${indexPath}: features[${i}].start`, startProblems);
+    checkAnchor(root, feature.start, `${INDEX}: features[${i}].start`, startProblems);
     if (feature.lesson === undefined) continue;
 
     const lessonPath = `${FOLDER}/${feature.lesson}`;
@@ -50,23 +44,71 @@ export function runCheck(root) {
       checkAnchor(root, step, `${lessonPath}: step ${step.id}`, problems);
     }
     const steps = lesson.steps.length;
-    if (steps < 4 || steps > 9) {
-      warnings.push(`${lessonPath}: ${count(steps, 'step')}; aim for 4 to 9`);
+    if (steps < 4) {
+      warnings.push(`${lessonPath}: ${count(steps, 'step')}; a trigger, a save or a result is probably missing`);
     }
   }
 
   problems.push(...startProblems);
   const features = index?.features.length ?? 0;
-  if (features > MAX_FEATURES) {
-    warnings.push(`${indexPath}: ${features} features; the limit is ${MAX_FEATURES}`);
-  }
-  const areas = new Set(index?.features.map((feature) => feature.group));
-  areas.delete(BEHIND_THE_SCENES);
-  if (areas.size > MAX_AREAS) {
-    warnings.push(`${indexPath}: ${areas.size} areas; aim for at most ${MAX_AREAS}`);
-  }
   const summary = problems.length ? '' : `OK: ${count(features, 'feature')}, ${count(lessons, 'lesson')}`;
   return { problems, warnings, summary };
+}
+
+/**
+ * Puts the work file in place as the list. Without a work file only the list's time is set, which
+ * tells the extension that a run which changed nothing has ended.
+ * @param {string} root the project folder that holds .featuretrail/
+ * @param {Date} [now]
+ * @returns {{ problems: string[], warnings: string[] }} nothing has changed when there are problems
+ */
+export function finishList(root, now = new Date()) {
+  /** @type {string[]} */
+  const problems = [];
+  /** @type {string[]} */
+  const warnings = [];
+  if (!existsSync(join(root, WORK))) {
+    if (existsSync(join(root, INDEX))) utimesSync(join(root, INDEX), now, now);
+    return { problems, warnings };
+  }
+
+  // The file as written, not the validated value, so that fields the validator does not know survive.
+  const list = readJson(root, WORK, keepWritten, problems);
+  if (!list) return { problems, warnings };
+  for (const feature of list.features) {
+    const lesson = `lessons/${feature.id}.json`;
+    if (existsSync(join(root, FOLDER, lesson))) feature.lesson = lesson;
+    else delete feature.lesson;
+  }
+
+  // An old list that is missing or broken has nothing to compare with.
+  const old = readJson(root, INDEX, validateIndex, []);
+  const ids = new Set(list.features.map((feature) => feature.id));
+  for (const { id, asked } of old?.features ?? []) {
+    if (asked && !ids.has(id)) warnings.push(`asked feature ${id} is not in the new list`);
+  }
+
+  // Written beside the list and renamed over it, so that a reader never sees half a file.
+  const temporary = join(root, `${INDEX}.tmp`);
+  try {
+    writeFileSync(temporary, `${JSON.stringify(list, null, 2)}\n`);
+    renameSync(temporary, join(root, INDEX));
+  } catch {
+    rmSync(temporary, { force: true });
+    return { problems: [`${INDEX} cannot be written`], warnings: [] };
+  }
+  rmSync(join(root, WORK));
+  return { problems, warnings };
+}
+
+/**
+ * Validates a list and hands back the data as it was read.
+ * @param {unknown} data
+ * @returns {import('./lib.mjs').Result<import('../../src/core/types').TrailIndex>}
+ */
+function keepWritten(data) {
+  const result = validateIndex(data);
+  return result.ok ? { ok: true, value: /** @type {import('../../src/core/types').TrailIndex} */ (data) } : result;
 }
 
 /**
@@ -143,8 +185,13 @@ function count(number, noun) {
 
 // The skill folder may be reached through a symlink, so compare real paths.
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { problems, warnings, summary } = runCheck(process.argv[2] ?? '.');
-  for (const warning of warnings) console.error(`warning: ${warning}`);
+  const args = process.argv.slice(2);
+  const root = args.find((arg) => !arg.startsWith('--')) ?? '.';
+  const finished = args.includes('--finish') ? finishList(root) : { problems: [], warnings: [] };
+  // A list that was not put in place is not checked: its problems are the only thing to fix.
+  const { problems, warnings, summary } = finished.problems.length ? { ...finished, summary: '' } : runCheck(root);
+  // A failed finish has no warnings, so none are printed twice.
+  for (const warning of [...finished.warnings, ...warnings]) console.error(`warning: ${warning}`);
   for (const line of problems.length ? problems : [summary]) console.log(line);
   process.exitCode = problems.length ? 1 : 0;
 }

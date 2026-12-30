@@ -16,6 +16,8 @@ export interface Feature {
   group: Group;
   start: Anchor;
   lesson?: string;
+  /** The reader asked for this feature, so an update keeps it. */
+  asked?: boolean;
 }
 
 export interface TrailIndex {

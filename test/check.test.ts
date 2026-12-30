@@ -1,9 +1,21 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { runCheck } from '../skill/feature-trail/check.mjs';
+import { finishList, runCheck } from '../skill/feature-trail/check.mjs';
 
 const sample = join(__dirname, '../sample');
 const script = join(__dirname, '../skill/feature-trail/check.mjs');
@@ -59,12 +71,23 @@ describe('runCheck', () => {
     expect(runCheck(copy).problems[0]).toMatch(/lessons\/add-note\.json: steps\[0\]\.kind: must be one of/);
   });
 
-  it('warns about a short lesson', () => {
+  function setSteps(count: number) {
     editLesson((lesson) => {
-      lesson.steps = lesson.steps.slice(0, 3);
+      lesson.steps = Array.from({ length: count }, (_, i) => ({ ...lesson.steps[0], id: 's' + (i + 1) }));
       lesson.changes = [];
     });
-    expect(runCheck(copy).warnings[0]).toMatch(/3 steps; aim for 4 to 9/);
+  }
+
+  it('warns about a lesson of fewer than 4 steps', () => {
+    setSteps(3);
+    expect(runCheck(copy).warnings).toEqual([
+      '.featuretrail/lessons/add-note.json: 3 steps; a trigger, a save or a result is probably missing',
+    ]);
+  });
+
+  it.each([4, 10, 30])('does not warn about a lesson of %i steps', (count) => {
+    setSteps(count);
+    expect(runCheck(copy)).toMatchObject({ problems: [], warnings: [] });
   });
 
   function editFeatures(count: number, group: (i: number) => string) {
@@ -75,23 +98,9 @@ describe('runCheck', () => {
     writeFileSync(path, JSON.stringify(index));
   }
 
-  it('warns about more than 80 features', () => {
-    editFeatures(81, () => 'Features');
-    const { problems, warnings } = runCheck(copy);
-    expect(problems).toEqual([]);
-    expect(warnings).toEqual(['.featuretrail/index.json: 81 features; the limit is 80']);
-  });
-
-  it('warns about more than 12 areas', () => {
-    editFeatures(13, (i) => 'Area ' + i);
-    const { problems, warnings } = runCheck(copy);
-    expect(problems).toEqual([]);
-    expect(warnings).toEqual(['.featuretrail/index.json: 13 areas; aim for at most 12']);
-  });
-
-  it('does not warn at 80 features in 12 areas and Behind the scenes', () => {
-    editFeatures(80, (i) => (i < 12 ? 'Area ' + i : 'Behind the scenes'));
-    expect(runCheck(copy).warnings).toEqual([]);
+  it('does not warn about 81 features in 13 areas', () => {
+    editFeatures(81, (i) => 'Area ' + (i % 13));
+    expect(runCheck(copy)).toMatchObject({ problems: [], warnings: [] });
   });
 
   it('reports a project without lesson files', () => {
@@ -147,6 +156,122 @@ describe('files that cannot be read', () => {
   });
 });
 
+const folder = () => join(copy, '.featuretrail');
+const indexFile = () => join(copy, '.featuretrail/index.json');
+const workFile = () => join(copy, '.featuretrail/index.next.json');
+const readIndex = () => JSON.parse(readFileSync(indexFile(), 'utf8'));
+
+/** Writes the work file: the sample list after `change`. */
+function writeWork(change: (index: any) => void = () => {}) {
+  const index = readIndex();
+  change(index);
+  writeFileSync(workFile(), JSON.stringify(index));
+}
+
+/** Marks the first two features of the old list as asked and drops the second from the new one. */
+function dropAskedFeature() {
+  const old = readIndex();
+  old.features[0].asked = true;
+  old.features[1].asked = true;
+  writeFileSync(indexFile(), JSON.stringify(old));
+  writeWork((index) => index.features.splice(1, 1));
+  return old.features[1].id as string;
+}
+
+describe('finishList', () => {
+  it.each([
+    ['is not JSON', '{', ['.featuretrail/index.next.json: not valid JSON']],
+    [
+      'breaks a rule',
+      '{"version":1,"features":{}}',
+      ['.featuretrail/index.next.json: features: must be a list'],
+    ],
+  ])('changes nothing when the work file %s', (_, text, problems) => {
+    const before = readFileSync(indexFile());
+    writeFileSync(workFile(), text);
+    expect(finishList(copy)).toEqual({ problems, warnings: [] });
+    expect(readFileSync(indexFile())).toEqual(before);
+    expect(readFileSync(workFile(), 'utf8')).toBe(text);
+  });
+
+  it('puts the work file in place and leaves nothing beside it', () => {
+    writeWork((index) => index.features.reverse());
+    const ids = readIndex().features.map((feature: any) => feature.id).reverse();
+    expect(finishList(copy)).toEqual({ problems: [], warnings: [] });
+    expect(readIndex().features.map((feature: any) => feature.id)).toEqual(ids);
+    expect(readdirSync(folder()).sort()).toEqual(['index.json', 'lessons']);
+  });
+
+  it('writes indented JSON with a final newline', () => {
+    writeWork();
+    const data = JSON.parse(readFileSync(workFile(), 'utf8'));
+    finishList(copy);
+    expect(readFileSync(indexFile(), 'utf8')).toBe(JSON.stringify(data, null, 2) + '\n');
+  });
+
+  it('takes the lesson values from the files on disk', () => {
+    let other = '';
+    writeWork((index) => {
+      for (const feature of index.features) delete feature.lesson;
+      const feature = index.features.find((item: any) => item.id !== 'add-note');
+      other = feature.id;
+      feature.lesson = `lessons/${other}.json`;
+    });
+    finishList(copy);
+    const features = readIndex().features;
+    expect(features.find((item: any) => item.id === 'add-note').lesson).toBe('lessons/add-note.json');
+    expect('lesson' in features.find((item: any) => item.id === other)).toBe(false);
+  });
+
+  it('keeps fields the validator does not know', () => {
+    writeWork((index) => (index.features[0].note = 'x'));
+    finishList(copy);
+    expect(readIndex().features[0].note).toBe('x');
+  });
+
+  it('warns about an asked feature that is not in the new list', () => {
+    const dropped = dropAskedFeature();
+    expect(finishList(copy)).toEqual({
+      problems: [],
+      warnings: [`asked feature ${dropped} is not in the new list`],
+    });
+    expect(existsSync(workFile())).toBe(false);
+  });
+
+  it.each([
+    ['missing', () => rmSync(indexFile())],
+    ['invalid', () => writeFileSync(indexFile(), '{')],
+  ])('says nothing about an old list that is %s', (_, spoil) => {
+    writeWork();
+    spoil();
+    expect(finishList(copy)).toEqual({ problems: [], warnings: [] });
+    expect(readIndex().features).toHaveLength(3);
+  });
+
+  it('only sets the time of the list when there is no work file', () => {
+    const before = readFileSync(indexFile());
+    utimesSync(indexFile(), new Date(0), new Date(0));
+    const now = new Date('2030-01-02T03:04:05Z');
+    expect(finishList(copy, now)).toEqual({ problems: [], warnings: [] });
+    expect(readFileSync(indexFile())).toEqual(before);
+    expect(statSync(indexFile()).mtime).toEqual(now);
+  });
+
+  it('creates nothing when there is no list and no work file', () => {
+    rmSync(folder(), { recursive: true });
+    expect(finishList(copy)).toEqual({ problems: [], warnings: [] });
+    expect(existsSync(folder())).toBe(false);
+  });
+
+  it('reports a list it cannot replace and leaves no temporary file', () => {
+    writeWork();
+    rmSync(indexFile());
+    mkdirSync(indexFile());
+    expect(finishList(copy).problems).toEqual(['.featuretrail/index.json cannot be written']);
+    expect(readdirSync(folder()).sort()).toEqual(['index.json', 'index.next.json', 'lessons']);
+  });
+});
+
 describe('command line', () => {
   it('prints the summary for a good project', () => {
     expect(execFileSync('node', [script, copy], { encoding: 'utf8' })).toBe('OK: 3 features, 1 lesson\n');
@@ -170,5 +295,49 @@ describe('command line', () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toBe('.featuretrail/lessons/add-note.json: step s4: store\0.js cannot be read\n');
     expect(result.stderr).toBe('');
+  });
+
+  const run = (...args: string[]) => spawnSync('node', [script, ...args], { encoding: 'utf8' });
+
+  it('puts the list in place and checks it with --finish', () => {
+    writeWork((index) => index.features.splice(1, 1));
+    const result = run(copy, '--finish');
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('OK: 2 features, 1 lesson\n');
+    expect(existsSync(workFile())).toBe(false);
+  });
+
+  it('takes --finish before the root', () => {
+    writeWork((index) => index.features.splice(1, 1));
+    expect(run('--finish', copy).stdout).toBe('OK: 2 features, 1 lesson\n');
+  });
+
+  it('finishes the current folder when only --finish is given', () => {
+    writeWork((index) => index.features.splice(1, 1));
+    expect(execFileSync('node', [script, '--finish'], { cwd: copy, encoding: 'utf8' })).toBe(
+      'OK: 2 features, 1 lesson\n',
+    );
+  });
+
+  it('exits 1 without OK when the work file is invalid', () => {
+    writeFileSync(workFile(), '{');
+    const result = run(copy, '--finish');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('.featuretrail/index.next.json: not valid JSON\n');
+  });
+
+  it('prints finishing warnings to stderr', () => {
+    const dropped = dropAskedFeature();
+    const result = run(copy, '--finish');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe(`warning: asked feature ${dropped} is not in the new list\n`);
+  });
+
+  it('ignores a work file without --finish', () => {
+    writeFileSync(workFile(), '{');
+    const result = run(copy);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe('OK: 3 features, 1 lesson\n');
+    expect(existsSync(workFile())).toBe(true);
   });
 });
