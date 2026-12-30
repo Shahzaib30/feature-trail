@@ -91,14 +91,25 @@
         "command": "featureTrail.createLesson",
         "title": "Create Lesson",
         "category": "Feature Trail"
+      },
+      {
+        "command": "featureTrail.updateList",
+        "title": "Update Feature List",
+        "category": "Feature Trail",
+        "icon": "$(sparkle)"
       }
     ],
     "menus": {
       "view/title": [
         {
+          "command": "featureTrail.updateList",
+          "when": "view == featureTrail.features && featureTrail.state == ok",
+          "group": "navigation@1"
+        },
+        {
           "command": "featureTrail.refresh",
           "when": "view == featureTrail.features",
-          "group": "navigation"
+          "group": "navigation@2"
         }
       ],
       "view/item/context": [

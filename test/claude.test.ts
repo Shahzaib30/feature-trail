@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { claudeCommand, copySkill, findOnPath, isRepeat, skillInstalled } from '../src/claude';
+import { claudeCommand, copySkill, fileStamp, findOnPath, isRepeat, skillCurrent, skillInstalled } from '../src/claude';
 
 const SKILL_FILES = ['SKILL.md', 'check.mjs', 'example-lesson.json', 'format.md', 'lib.mjs'];
 const skillSource = join(__dirname, '..', 'skill', 'feature-trail');
@@ -102,5 +102,38 @@ describe('the installed skill', () => {
     expect(skillInstalled(dest)).toBe(true);
     await rm(join(dest, 'check.mjs'));
     expect(skillInstalled(dest)).toBe(false);
+  });
+
+  it('is current only when every file has the same bytes', async () => {
+    expect(skillCurrent(skillSource, dest)).toBe(false);
+    await copySkill(skillSource, dest);
+    expect(skillCurrent(skillSource, dest)).toBe(true);
+    await writeFile(join(dest, 'lib.mjs'), 'old');
+    expect(skillCurrent(skillSource, dest)).toBe(false);
+    await rm(join(dest, 'lib.mjs'));
+    expect(skillCurrent(skillSource, dest)).toBe(false);
+  });
+});
+
+describe('fileStamp', () => {
+  let temp: string;
+
+  beforeEach(async () => {
+    temp = await mkdtemp(join(tmpdir(), 'feature-trail-'));
+  });
+
+  afterEach(() => rm(temp, { recursive: true, force: true }));
+
+  it('is undefined for a missing file', () => {
+    expect(fileStamp(join(temp, 'none.json'))).toBeUndefined();
+  });
+
+  it('changes when the file is written again with another length', async () => {
+    const file = join(temp, 'index.json');
+    await writeFile(file, 'one');
+    const before = fileStamp(file);
+    expect(before).toMatch(/^[\d.]+:3$/);
+    await writeFile(file, 'longer');
+    expect(fileStamp(file)).not.toBe(before);
   });
 });

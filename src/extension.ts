@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { fileStamp } from './claude';
 import { registerClaudeCommands } from './claudeCommands';
 import { loadTrail } from './core/load';
 import type { ResolvedFeature, TrailModel } from './core/types';
@@ -6,6 +7,7 @@ import { featureIdOf } from './featureItem';
 import { FeaturesView } from './featuresView';
 import { LessonPanel } from './lessonPanel';
 import { Progress } from './progress';
+import { isWritten, writtenFile, Writing } from './writing';
 
 const RELOAD_DELAY = 300;
 
@@ -14,6 +16,12 @@ export function activate(context: vscode.ExtensionContext): void {
   const folder = vscode.workspace.workspaceFolders?.[0];
   const root = folder?.uri.fsPath;
   const progress = new Progress(context.workspaceState);
+  // Only runs after a request, when the view and the panel exist.
+  const writing = new Writing(() => {
+    view.refresh();
+    panel.redraw();
+  });
+  const stampNow = (key: string) => (root === undefined ? undefined : fileStamp(writtenFile(root, key)));
   const view = new FeaturesView(progress);
   const panel = new LessonPanel(root, vscode.Uri.joinPath(context.extensionUri, 'media'), progress, {
     onProgress: () => view.refresh(),
@@ -27,6 +35,8 @@ export function activate(context: vscode.ExtensionContext): void {
     const model: TrailModel = root === undefined ? { state: 'none', features: [] } : await loadTrail(root);
     // A slow load must not replace the result of a newer one.
     if (load === loads) {
+      // Before drawing, so that both show the settled state.
+      writing.settle((key, stamp) => isWritten(key, stamp, model, stampNow));
       view.show(model);
       panel.update(model);
     }
@@ -50,7 +60,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     view,
     panel,
-    registerClaudeCommands(context.extensionUri, root),
+    registerClaudeCommands(context.extensionUri, root, writing),
     { dispose: () => clearTimeout(timer) },
     vscode.commands.registerCommand('featureTrail.refresh', reload),
     vscode.commands.registerCommand('featureTrail.openFeature', withFeature((resolved) => panel.show(resolved))),

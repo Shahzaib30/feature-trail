@@ -61,6 +61,11 @@ export class LessonPanel implements vscode.Disposable {
     this.render();
   }
 
+  /** Draws again what is shown, after something beside the model changed. */
+  redraw(): void {
+    this.render();
+  }
+
   async openStart({ feature, start }: ResolvedFeature): Promise<void> {
     await this.openCode({ ...feature.start, ...start });
   }

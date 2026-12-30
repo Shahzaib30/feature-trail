@@ -1,5 +1,5 @@
 // Claude Code and the bundled skill. Nothing here may use 'vscode', so that the tests can load it.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { join, posix, win32 } from 'node:path';
 import { ID_PATTERN } from '../skill/feature-trail/lib.mjs';
@@ -55,3 +55,24 @@ export async function copySkill(srcDir: string, destDir: string): Promise<void> 
 
 export const skillInstalled = (destDir: string): boolean =>
   SKILL_FILES.every((file) => existsSync(join(destDir, file)));
+
+/** Whether the installed skill is the one this version of the extension brings. */
+export function skillCurrent(srcDir: string, destDir: string): boolean {
+  return SKILL_FILES.every((file) => {
+    try {
+      return readFileSync(join(srcDir, file)).equals(readFileSync(join(destDir, file)));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** Changes when a file is written again. Undefined when the file cannot be read. */
+export function fileStamp(path: string): string | undefined {
+  try {
+    const { mtimeMs, size } = statSync(path);
+    return `${mtimeMs}:${size}`;
+  } catch {
+    return undefined;
+  }
+}
