@@ -79,9 +79,9 @@ export function startList(root) {
   if (!readJson(root, INDEX, validateIndex, [])) return { problems: [], note: '' };
   try {
     writeFileSync(work, readFileSync(join(root, INDEX)), { flag: 'wx' });
-  } catch {
-    // Half a copy would be taken for an unfinished list.
-    remove(work);
+  } catch (error) {
+    // Half a copy would be taken for an unfinished list. A file another run made meanwhile is not ours to remove.
+    if (error?.code !== 'EEXIST') remove(work);
     return cannot;
   }
   return { problems: [], note: `Started: ${WORK} is a copy of the list. Edit it, then run --finish.` };

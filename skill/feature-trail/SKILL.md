@@ -33,7 +33,7 @@ You write a list of a project's features, and lessons that walk through how each
 node "<skill folder>/check.mjs" "<project root>" --start
 ```
 
-It copies the list into the work file and names the first lines that are out of date, so the others need no second read. Make the update in that copy with Edit: correct what moved, then add what is missing, area by area. Write the work file anew instead only when the list needs another shape altogether: an old list without areas in a project that needs them, or a list the checker calls invalid, which it does not copy. For an invalid list it checked no first lines: read every first line as for a new list, and carry over what you can still read in the old one.
+It copies the list into the work file and names the first lines that are out of date, so the others need no second read. Make the update in that copy with Edit: correct what moved, then add what is missing, area by area. Write the work file anew instead only when the list needs another shape altogether: an old list without areas in a project that needs them, or a list the checker calls invalid, which it does not copy. If a work file was already there, complete that one as "Look for a work file before you start" says, and do not write it anew. For an invalid list the checker looked at no first lines: read every first line as for a new list, and carry over what you can still read in the old one.
 
 Read the whole old `index.json` before you write anything. Then find the features again by the rules under "Finding the features", as if there were no list, because an older list may have stopped at 20 or 80 features.
 
@@ -42,7 +42,7 @@ Read the whole old `index.json` before you write anything. Then find the feature
 - A feature that stays keeps its `id`, its `lesson` value and its `asked` flag, also when its area changes. The `id` ties it to its lesson and to the reader's progress. If its code moved, correct `start`.
 - When the result has more than 15 features, sort all of them into areas, the old ones too, so that no `Features` group is left beside the areas.
 
-**For `all`,** run the checker without `--finish` before you write any lesson.
+**For `all`,** run the checker with neither `--start` nor `--finish` before you write any lesson.
 
 If it reports that `index.json` itself is invalid (it cannot be read, is not valid JSON, or a field in it breaks a rule), stop. The checker opened no lessons, so you cannot tell which are good. Write no lessons and give the user the checker's problems. A `start` whose snippet or file is not found does not make the list invalid.
 
@@ -85,7 +85,7 @@ A new list is written into the work file area by area. An update starts from the
 3. Do the same for each further area, one at a time. Use Edit, because writing the whole file again takes longer with every area: a new area goes after the last feature in the file, and a feature missing from an area that is already there goes beside the others in it. Save after each area: what is saved survives an interruption.
 4. `Behind the scenes` comes last.
 5. Compare the project's routes, pages and commands with the work file once, because the navigation does not show everything. Add what is missing, in a new area if none fits.
-6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. For each one that is missing, add it or leave it out by the rules under "Running `/feature-trail` again". If the same feature is there under a new id, give that entry the old id instead, and never leave the old id out as a duplicate: its lesson and the reader's progress hang on the id.
+6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. For each one that is missing, add it or leave it out by the rules under "Running `/feature-trail` again". If the same feature is there under a new id, give that entry the old id instead, and never leave the old id out as a duplicate: its lesson and the reader's progress hang on the id. In an update made in the copy, also check that nothing you added is the same feature as an entry that was already there under another id; if it is, take your new entry out.
 7. Run the checker with `--finish` (see the last step). It puts the work file in place as `index.json`.
 
 **Look for a work file before you start.** One that is already there is from a run that was interrupted. Without an `index.json` it is an unfinished new list: its areas were saved whole, so keep them and their names, and carry on with the missing ones. With an `index.json` the run was an update, and the file is the copy with the edits made so far: read `index.json`, apply the rules under "Running `/feature-trail` again" and go through every area, because one that is in the file may not have been looked at yet. Either way, check that the first lines are still where the file says (a search is enough) and correct the ones that moved. The plan was only in a message and is lost, so work out the areas again. If the file is not valid JSON, write it anew.
@@ -96,7 +96,7 @@ A new list is written into the work file area by area. An update starts from the
 
 If there is no `index.json`, or there is a work file, write or complete the whole list first, up to and including `--finish`, then carry on here. An unfinished work file cannot wait, because the `--finish` at the end of this command would put it in place over your additions.
 
-Run the checker without `--finish`. If it reports that `index.json` itself is invalid, stop: add nothing, run nothing more, give the user the problems and suggest `/feature-trail`, which writes the list again. Otherwise:
+Run the checker with neither `--start` nor `--finish`. If it reports that `index.json` itself is invalid, stop: add nothing, run nothing more, give the user the problems and suggest `/feature-trail`, which writes the list again. Otherwise:
 
 1. Search the project for the words: folder and file names, routes, menu labels, button texts, names of services.
 2. Add every feature a user can do there that is not in the list yet, by the usual test ("With this project I can ..."). What nobody clicks but the user asked about, such as a connection to an outside service, goes in `Behind the scenes`.
@@ -203,7 +203,7 @@ node "<skill folder>/check.mjs" "<project root>"
 
 This only checks, and ignores the work file. Leave a work file alone when you write lessons.
 
-Each problem starts with the file it is in. A problem in `.featuretrail/index.next.json` means the list was not put in place: correct the work file and run `--finish` again. Once the list is in place, make any later correction in `index.json` itself. If the checker warned that the work file could not be removed, do not run `--finish` again until it is deleted, because that would put the old work file over your corrections. Use the plain check and ask the user to delete the file. For the other problems, what you do depends on whether you wrote that part in this run:
+Each problem starts with the file it is in. A problem in `.featuretrail/index.next.json` means the list was not put in place: correct the work file and run `--finish` again. If the problem says the work file cannot be written, there is nothing to correct: tell the user, who has to remove what is in its place. Once the list is in place, make any later correction in `index.json` itself. If the checker warned that the work file could not be removed, do not run `--finish` again until it is deleted, because that would put the old work file over your corrections. Use the plain check and ask the user to delete the file. For the other problems, what you do depends on whether you wrote that part in this run:
 
 - **What you wrote in this run:** fix every problem and run the same command again. Do not reply while any are left that you can fix. `format.md` explains the messages. After `/feature-trail` this is the whole list, after `add` the features you added, and after a lesson the lesson and its feature in `index.json`.
 - **Any other lesson:** leave the file exactly as it is, and list the lesson in your reply as out of date. Its code has changed since it was written, so its explanations may be wrong too. Correcting only the line would remove the "code changed" warning in VS Code and make a wrong lesson look right.
