@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ID_PATTERN } from '../skill/feature-trail/lib.mjs';
 import type { ResolvedFeature, TrailModel } from '../src/core/types';
-import { isWritten, LIST_KEY, Writing } from '../src/writing';
+import { askKey, blockedByList, isWritten, LIST_KEY, Writing } from '../src/writing';
 
 function create() {
   const onChange = vi.fn();
@@ -93,6 +93,32 @@ describe('Writing', () => {
 
   it('has a key for the list that is not a feature id', () => {
     expect(ID_PATTERN.test(LIST_KEY)).toBe(false);
+  });
+});
+
+describe('askKey', () => {
+  it('is the feature id for a lesson, and the key of the list otherwise', () => {
+    expect(askKey({ kind: 'lesson', featureId: 'login' })).toBe('login');
+    expect(askKey({ kind: 'list' })).toBe(LIST_KEY);
+    expect(askKey({ kind: 'add', words: 'login' })).toBe(LIST_KEY);
+  });
+});
+
+describe('blockedByList', () => {
+  const lesson = { kind: 'lesson', featureId: 'login' } as const;
+
+  it('blocks a lesson while the list is being written', () => {
+    expect(blockedByList(lesson, 'writing')).toBe(true);
+  });
+
+  it('lets a lesson through once the list request is stopped or over', () => {
+    expect(blockedByList(lesson, 'stopped')).toBe(false);
+    expect(blockedByList(lesson, undefined)).toBe(false);
+  });
+
+  it('never blocks a request for the list', () => {
+    expect(blockedByList({ kind: 'list' }, 'writing')).toBe(false);
+    expect(blockedByList({ kind: 'add', words: 'integrations' }, 'writing')).toBe(false);
   });
 });
 

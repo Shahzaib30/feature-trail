@@ -59,6 +59,16 @@
         "contents": "This feature list was made for a newer version. To open it, update Feature Trail."
       }
     ],
+    "configuration": {
+      "title": "Feature Trail",
+      "properties": {
+        "featureTrail.model": {
+          "type": "string",
+          "default": "sonnet",
+          "description": "The Claude model that writes lists and lessons. \"sonnet\" is fast. Leave it empty to use Claude Code's own default model."
+        }
+      }
+    },
     "commands": [
       {
         "command": "featureTrail.refresh",
@@ -93,6 +103,12 @@
         "category": "Feature Trail"
       },
       {
+        "command": "featureTrail.addFeature",
+        "title": "Add a Feature",
+        "category": "Feature Trail",
+        "icon": "$(add)"
+      },
+      {
         "command": "featureTrail.updateList",
         "title": "Update Feature List",
         "category": "Feature Trail",
@@ -101,6 +117,11 @@
     ],
     "menus": {
       "view/title": [
+        {
+          "command": "featureTrail.addFeature",
+          "when": "view == featureTrail.features && featureTrail.state == ok",
+          "group": "navigation@0"
+        },
         {
           "command": "featureTrail.updateList",
           "when": "view == featureTrail.features && featureTrail.state == ok || view == featureTrail.features && featureTrail.state == invalid",

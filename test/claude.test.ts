@@ -3,37 +3,121 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  addWords,
   claudeCommand,
   copySkill,
   fileStamp,
   findOnPath,
   isRepeat,
+  modelFrom,
   skillCurrent,
   skillInstalled,
   terminalName,
+  validModel,
 } from '../src/claude';
 
 const SKILL_FILES = ['SKILL.md', 'check.mjs', 'example-lesson.json', 'format.md', 'lib.mjs'];
 const skillSource = join(__dirname, '..', 'skill', 'feature-trail');
 
 describe('claudeCommand', () => {
-  it('asks for the feature list, or for the lesson of one feature', () => {
-    expect(claudeCommand()).toBe('claude "/feature-trail"');
-    expect(claudeCommand('add-note')).toBe('claude "/feature-trail add-note"');
+  const lesson = (featureId: string) => claudeCommand({ kind: 'lesson', featureId }, '');
+  const add = (words: string) => claudeCommand({ kind: 'add', words }, '');
+
+  it('asks for the feature list, for the lesson of one feature, or for a missing feature', () => {
+    expect(claudeCommand({ kind: 'list' }, 'sonnet')).toBe('claude --model "sonnet" "/feature-trail"');
+    expect(claudeCommand({ kind: 'lesson', featureId: 'add-note' }, '')).toBe('claude "/feature-trail add-note"');
+    expect(claudeCommand({ kind: 'add', words: 'integrations' }, 'sonnet[1m]')).toBe(
+      'claude --model "sonnet[1m]" "/feature-trail add integrations"',
+    );
   });
 
   it('refuses an id that could run something else in the terminal', () => {
-    expect(() => claudeCommand('x"; rm -rf ~')).toThrow();
-    expect(() => claudeCommand('$(id)')).toThrow();
-    expect(() => claudeCommand('')).toThrow();
-    expect(() => claudeCommand('add-note\nrm -rf ~')).toThrow();
+    expect(() => lesson('x"; rm -rf ~')).toThrow();
+    expect(() => lesson('$(id)')).toThrow();
+    expect(() => lesson('')).toThrow();
+    expect(() => lesson('add-note\nrm -rf ~')).toThrow();
+  });
+
+  it('refuses words that could run something else in the terminal', () => {
+    expect(() => add('a"; rm -rf ~')).toThrow();
+    expect(() => add('$(id)')).toThrow();
+    expect(() => add('a\nrm -rf ~')).toThrow();
+    expect(() => add('   ')).toThrow();
+  });
+
+  it('refuses a model that is not a model name', () => {
+    expect(() => claudeCommand({ kind: 'list' }, 'sonnet; rm -rf ~')).toThrow();
+    expect(() => claudeCommand({ kind: 'list' }, 'a" "b')).toThrow();
+  });
+});
+
+describe('validModel', () => {
+  it('takes model names, ids of cloud providers, and nothing', () => {
+    for (const name of [
+      '',
+      'sonnet',
+      'claude-sonnet-5-6',
+      'sonnet[1m]',
+      'us.anthropic.claude-sonnet-5-6-v1:0',
+      'a/b@c_d',
+      'a'.repeat(100),
+    ]) {
+      expect(validModel(name), name).toBe(true);
+    }
+  });
+
+  it('refuses anything else', () => {
+    for (const name of ['son net', 'a"b', 'a`b', 'a$b', 'a;b', 'a\nb', 'sonnet\n', 'a'.repeat(101)]) {
+      expect(validModel(name), name).toBe(false);
+    }
+  });
+});
+
+describe('modelFrom', () => {
+  it('is the trimmed setting when that is a model name', () => {
+    expect(modelFrom(' sonnet ')).toBe('sonnet');
+    expect(modelFrom('  ')).toBe('');
+  });
+
+  it('is undefined for a setting that is not a model name', () => {
+    expect(modelFrom('sonnet; rm -rf ~')).toBeUndefined();
+    expect(modelFrom(5)).toBeUndefined();
+    expect(modelFrom(null)).toBeUndefined();
+    expect(modelFrom(undefined)).toBeUndefined();
+  });
+});
+
+describe('addWords', () => {
+  it('trims the text', () => {
+    expect(addWords('  integrations  ')).toBe('integrations');
+  });
+
+  it('takes letters of any language, digits, spaces and a little punctuation', () => {
+    for (const text of ['export clients to CSV, v2.1 +more/less_x-y', 'انضمام', 'intégrations', 'a'.repeat(80)]) {
+      expect(addWords(text), text).toBe(text);
+    }
+    // An accent that is a character of its own is a mark.
+    expect(addWords('inte\u0301grations')).toBe('inte\u0301grations');
+  });
+
+  it('refuses a blank or too long text', () => {
+    expect(addWords('')).toBeUndefined();
+    expect(addWords('   ')).toBeUndefined();
+    expect(addWords('a'.repeat(81))).toBeUndefined();
+  });
+
+  it('refuses every character a shell could act on', () => {
+    for (const char of [...'"\'$;!%&|<>(){}*?~#\\`', '\t', '\n', '\r', '\u201c', '\u201d']) {
+      expect(addWords(`a${char}b`), JSON.stringify(char)).toBeUndefined();
+    }
   });
 });
 
 describe('terminalName', () => {
-  it('says which lesson the terminal is for, or that it is for the list', () => {
-    expect(terminalName('add-note')).toBe('Feature Trail: add-note');
-    expect(terminalName()).toBe('Feature Trail: feature list');
+  it('says which lesson the terminal is for, or that it is for the list or an added feature', () => {
+    expect(terminalName({ kind: 'list' })).toBe('Feature Trail: feature list');
+    expect(terminalName({ kind: 'lesson', featureId: 'add-note' })).toBe('Feature Trail: add-note');
+    expect(terminalName({ kind: 'add', words: 'integrations' })).toBe('Feature Trail: add feature');
   });
 });
 

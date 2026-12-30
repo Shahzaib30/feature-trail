@@ -6,15 +6,56 @@ import { ID_PATTERN } from '../skill/feature-trail/lib.mjs';
 
 const SKILL_FILES = ['SKILL.md', 'format.md', 'example-lesson.json', 'check.mjs', 'lib.mjs'];
 
-/** The command that writes the feature list, or the lesson of one feature. It is typed into a shell. */
-export function claudeCommand(featureId?: string): string {
-  if (featureId === undefined) return 'claude "/feature-trail"';
-  if (!ID_PATTERN.test(featureId)) throw new Error(`Not a feature id: ${featureId}`);
-  return `claude "/feature-trail ${featureId}"`;
+/** What can be asked of Claude Code. */
+export type Ask = { kind: 'list' } | { kind: 'lesson'; featureId: string } | { kind: 'add'; words: string };
+
+// Both go to a shell inside double quotes, where none of these characters means anything.
+const MODEL_PATTERN = /^[A-Za-z0-9.\-_:/@[\]]{0,100}$/;
+const WORDS_PATTERN = /^[\p{L}\p{M}\p{Nd} \-_,./+]{1,80}$/u;
+
+/** Empty stands for Claude Code's own default model. */
+export const validModel = (value: string): boolean => MODEL_PATTERN.test(value);
+
+/** The model to use for a value of the setting, or undefined when that is not a model name. */
+export function modelFrom(setting: unknown): string | undefined {
+  if (typeof setting !== 'string') return undefined;
+  const model = setting.trim();
+  return validModel(model) ? model : undefined;
+}
+
+/** The words that say which feature is missing, trimmed, or undefined when they may not be used. */
+export function addWords(input: string): string | undefined {
+  const words = input.trim();
+  return WORDS_PATTERN.test(words) ? words : undefined;
+}
+
+/** The command that does what was asked. It is typed into a shell, so this is the last check of its parts. */
+export function claudeCommand(ask: Ask, model: string): string {
+  if (!validModel(model)) throw new Error(`Not a model name: ${model}`);
+  const option = model === '' ? '' : ` --model "${model}"`;
+  return `claude${option} "/feature-trail${argument(ask)}"`;
+}
+
+function argument(ask: Ask): string {
+  switch (ask.kind) {
+    case 'list':
+      return '';
+    case 'lesson':
+      if (!ID_PATTERN.test(ask.featureId)) throw new Error(`Not a feature id: ${ask.featureId}`);
+      return ` ${ask.featureId}`;
+    case 'add': {
+      const words = addWords(ask.words);
+      if (words === undefined) throw new Error(`Not words to add a feature by: ${ask.words}`);
+      return ` add ${words}`;
+    }
+  }
 }
 
 /** What the terminal of a request is called, so that the reader can tell two of them apart. */
-export const terminalName = (featureId?: string): string => `Feature Trail: ${featureId ?? 'feature list'}`;
+export function terminalName(ask: Ask): string {
+  const what = { list: 'feature list', add: 'add feature' };
+  return `Feature Trail: ${ask.kind === 'lesson' ? ask.featureId : what[ask.kind]}`;
+}
 
 const REPEAT_WINDOW = 5000;
 

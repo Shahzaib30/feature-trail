@@ -1,11 +1,22 @@
 // Which requests to Claude Code are under way. Nothing here may use 'vscode', so that the tests can load it.
 import { join } from 'node:path';
+import type { Ask } from './claude';
 import type { TrailModel } from './core/types';
 
 /** The key for the feature list. It can never be a feature id. */
 export const LIST_KEY = '*list';
 
 export type WritingStatus = 'writing' | 'stopped';
+
+/** The key under which a request is followed. Adding a feature changes the list. */
+export const askKey = (ask: Ask): string => (ask.kind === 'lesson' ? ask.featureId : LIST_KEY);
+
+/**
+ * Whether a request has to wait for the list. A lesson run also writes into index.json, which would
+ * make the request for the list look finished.
+ */
+export const blockedByList = (ask: Ask, listStatus: WritingStatus | undefined): boolean =>
+  ask.kind === 'lesson' && listStatus === 'writing';
 
 interface Request {
   status: WritingStatus;

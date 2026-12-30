@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import * as vscode from 'vscode';
 import { locateSnippet } from '../skill/feature-trail/lib.mjs';
-import { claudeCommand, claudeFound } from './claude';
+import { claudeCommand, claudeFound, modelFrom } from './claude';
 import { columnsFor } from './columns';
 import { findInside } from './core/inside';
 import type { Anchor, Located, ResolvedFeature, TrailModel } from './core/types';
@@ -128,7 +128,7 @@ export class LessonPanel implements vscode.Disposable {
         void vscode.commands.executeCommand('featureTrail.createLesson', id);
         break;
       case 'copy':
-        void vscode.env.clipboard.writeText(claudeCommand(id));
+        void vscode.env.clipboard.writeText(lessonCommand(id));
         break;
     }
   }
@@ -154,7 +154,7 @@ export class LessonPanel implements vscode.Disposable {
       current: this.current,
       done: this.progress.done(feature.id),
       claudeFound: claudeFound(),
-      command: claudeCommand(feature.id),
+      command: lessonCommand(feature.id),
       writing: this.status(feature.id),
     });
     // Every saved file leads here, and drawing the same page again would only make it flicker.
@@ -233,6 +233,12 @@ async function makeRoomBeside(): Promise<void> {
   const groups = vscode.window.tabGroups.all;
   if (groups.length !== 1 || groups[0].tabs.length > 0) return;
   await vscode.commands.executeCommand('vscode.setEditorLayout', { orientation: 0, groups: [{}, {}] });
+}
+
+/** The command a reader without Claude Code is given to run. */
+function lessonCommand(featureId: string): string {
+  const model = modelFrom(vscode.workspace.getConfiguration('featureTrail').get('model'));
+  return claudeCommand({ kind: 'lesson', featureId }, model ?? '');
 }
 
 const inform = (message: string) => void vscode.window.showInformationMessage(withoutLinks(message));

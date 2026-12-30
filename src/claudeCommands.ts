@@ -4,18 +4,21 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
 import {
+  addWords,
   claudeCommand,
   claudeFound,
   copySkill,
   fileStamp,
   isRepeat,
+  modelFrom,
   skillCurrent,
   skillInstalled,
   terminalName,
+  type Ask,
   type ClaudeRequest,
 } from './claude';
 import { withoutLinks } from './plainText';
-import { LIST_KEY, writtenFile, type Writing } from './writing';
+import { askKey, blockedByList, LIST_KEY, writtenFile, type Writing } from './writing';
 
 export function registerClaudeCommands(
   extensionUri: vscode.Uri,
@@ -74,14 +77,25 @@ export function registerClaudeCommands(
   }
 
   /** Runs Claude where the user can see it. Without Claude on the PATH, hands over the command instead. */
-  async function ask(featureId?: string): Promise<void> {
+  async function ask(wanted: Ask): Promise<void> {
     if (root === undefined) {
       void vscode.window.showInformationMessage('Open a project folder first.');
       return;
     }
-    const key = featureId ?? LIST_KEY;
+    const key = askKey(wanted);
     if (alreadyWriting(key)) return;
-    const command = claudeCommand(featureId);
+    if (blockedByList(wanted, writing.status(LIST_KEY))) {
+      void vscode.window.showInformationMessage(
+        'Claude is updating the feature list. Ask for the lesson when it is done.',
+      );
+      return;
+    }
+    const model = modelFrom(vscode.workspace.getConfiguration('featureTrail').get('model'));
+    if (model === undefined) {
+      void vscode.window.showErrorMessage('The setting featureTrail.model is not a model name.');
+      return;
+    }
+    const command = claudeCommand(wanted, model);
     const request: ClaudeRequest = { command, time: Date.now() };
     if (isRepeat(command, request.time, lastRequest)) return;
     lastRequest = request;
@@ -98,7 +112,14 @@ export function registerClaudeCommands(
       return;
     }
     // Always a new one: in an old terminal Claude may still be running, or the shell may have left the project.
-    const terminal = vscode.window.createTerminal({ name: terminalName(featureId), cwd: root });
+    // Python add-ons type into every new terminal, but leave one alone that was made hidden. And a
+    // terminal that came back after a reload would be an empty shell that looks like a stopped Claude.
+    const terminal = vscode.window.createTerminal({
+      name: terminalName(wanted),
+      cwd: root,
+      hideFromUser: true,
+      isTransient: true,
+    });
     terminal.show();
     started.set(key, { terminal, request });
     // Read before the command runs, so that it is the file as it was.
@@ -114,16 +135,34 @@ export function registerClaudeCommands(
         'Claude Code will read the project again and update the feature list. Lessons already written are kept. On a large project this takes a few minutes.';
       if ((await vscode.window.showInformationMessage(question, { modal: true }, 'Update')) !== 'Update') return;
     }
-    await ask();
+    await ask({ kind: 'list' });
+  }
+
+  /** Asks which feature is missing from the list and has Claude Code look for it. */
+  async function addFeature(): Promise<void> {
+    if (alreadyWriting(LIST_KEY)) return;
+    const input = await vscode.window.showInputBox({
+      title: 'Add a feature',
+      prompt: 'What is missing from the list? Claude Code looks for it in the code and adds it.',
+      placeHolder: 'For example: integrations',
+      // Also called for the empty box as it opens, which is no mistake of the reader's.
+      validateInput: (text) =>
+        text.trim() !== '' && addWords(text) === undefined
+          ? 'Use letters, numbers and spaces, up to 80 characters.'
+          : undefined,
+    });
+    const words = input === undefined ? undefined : addWords(input);
+    if (words !== undefined) await ask({ kind: 'add', words });
   }
 
   return vscode.Disposable.from(
     vscode.commands.registerCommand('featureTrail.installSkill', installSkill),
-    vscode.commands.registerCommand('featureTrail.createList', () => ask()),
+    vscode.commands.registerCommand('featureTrail.createList', () => ask({ kind: 'list' })),
     vscode.commands.registerCommand('featureTrail.updateList', updateList),
+    vscode.commands.registerCommand('featureTrail.addFeature', addFeature),
     vscode.commands.registerCommand('featureTrail.createLesson', (featureId: unknown) =>
       // Without an id this would write the feature list, which is the other command.
-      typeof featureId === 'string' ? ask(featureId) : undefined,
+      typeof featureId === 'string' ? ask({ kind: 'lesson', featureId }) : undefined,
     ),
     vscode.window.onDidCloseTerminal((closed) => {
       for (const [key, { terminal, request }] of started) {
