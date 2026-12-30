@@ -100,6 +100,32 @@ button:focus-visible {
   margin: 0;
 }
 
+/* A ring with a gap that turns while Claude writes the lesson */
+.writing::before {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 10px;
+  border: 2px solid var(--vscode-progressBar-background);
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: spin 1s linear infinite;
+  content: '';
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .writing::before {
+    animation: none;
+  }
+}
+
 /* Step boxes */
 
 .kind-entry {
@@ -428,6 +454,16 @@ li p {
 
 .banner p {
   flex: 1 1 260px;
+  margin: 0;
+}
+
+.note {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--vscode-textCodeBlock-background);
+}
+
+.note p {
   margin: 0;
 }
 

@@ -90,6 +90,14 @@ describe('toLessonView', () => {
   });
 });
 
+describe('the writing status', () => {
+  it('is passed through', () => {
+    expect(toLessonView(resolved(), { ...state, writing: 'writing' }).writing).toBe('writing');
+    expect(toLessonView(resolved({ lesson: undefined }), { ...state, writing: 'stopped' }).writing).toBe('stopped');
+    expect(toLessonView(resolved(), state).writing).toBeUndefined();
+  });
+});
+
 describe('clampStep', () => {
   it('returns 0 when there are no steps', () => {
     expect(clampStep(3, 0)).toBe(0);

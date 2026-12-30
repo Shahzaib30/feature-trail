@@ -44,7 +44,13 @@ function view({ steps = 5, title, explain, status = {}, ...rest }: Options = {})
 
 /** The opening tag of the first element with this attribute. */
 const tag = (html: string, attribute: string) => html.match(new RegExp(`<[^>]*${attribute}[^>]*>`))?.[0];
+/** The labels of the action buttons, in order. */
+const buttons = (html: string) => [...html.matchAll(/<button[^>]*data-action[^>]*>([^<]*)</g)].map((match) => match[1]);
 const stepClasses = (html: string) => [...html.matchAll(/class="(step[^"]*)"/g)].map((match) => match[1]);
+
+const EXPLAINED =
+  "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes about a minute and may ask permission to save the file: answer yes.";
+const CLOSED = 'The terminal was closed before the lesson was written.';
 
 describe('wrapRows', () => {
   it('puts the indexes in rows', () => {
@@ -136,47 +142,98 @@ describe('when code changed', () => {
 });
 
 describe('without a lesson', () => {
-  it('offers Start here and Create lesson, and no diagram', () => {
-    const html = renderLesson(view({ hasLesson: false, steps: 0, changes: [] }), opts);
-    expect(html).toMatch(/data-action="start"/);
-    expect(html).toMatch(/data-action="create"/);
-    expect(html).not.toContain('class="step');
-    expect(html).not.toContain('data-action="open"');
+  const none = (rest: Options = {}) => renderLesson(view({ hasLesson: false, steps: 0, changes: [], ...rest }), opts);
+
+  it('explains Create lesson and offers it first, and shows no diagram', () => {
+    const html = none();
+    expect(html).toContain('>No lesson yet</h2>');
+    expect(html).toContain(`<p>${EXPLAINED}</p>`);
+    expect(buttons(html)).toEqual(['Create lesson', 'Open first line']);
+    expect(tag(html, 'data-action="create"')).toContain('primary');
+    expect(tag(html, 'data-action="start"')).not.toContain('primary');
     expect(tag(html, 'data-action="start"')).not.toContain('disabled');
+    expect(html).not.toContain('Start here');
+    expect(html).not.toContain('class="step');
+    expect(html).not.toContain(CLOSED);
   });
 
   it('gives the command to copy instead of Create lesson when claude is not found', () => {
-    const html = renderLesson(view({ hasLesson: false, claudeFound: false }), opts);
-    expect(html).toMatch(/data-action="copy"/);
-    expect(html).not.toContain('data-action="create"');
+    const html = none({ claudeFound: false });
+    expect(html).toContain('>No lesson yet</h2>');
+    expect(html).not.toContain(EXPLAINED);
+    expect(buttons(html)).toEqual(['Open first line', 'Copy']);
     expect(html).toContain('claude &quot;/feature-trail login&quot;');
   });
 
-  it('disables Start here when that line is gone', () => {
-    const html = renderLesson(view({ hasLesson: false, startStatus: 'missing', stale: true }), opts);
+  it.each([undefined, 'writing', 'stopped'] as const)('disables Open first line when that line is gone (%s)', (writing) => {
+    const html = none({ startStatus: 'missing', stale: true, writing });
     expect(tag(html, 'data-action="start"')).toContain('disabled');
-    expect(html).toContain('code changed');
+    expect(html).toContain('The code changed: the line where this feature starts is no longer in the project.');
+  });
+
+  it.each([undefined, 'lessons/login.json: not valid JSON'])('says what to do while Claude writes it (error: %s)', (lessonError) => {
+    const html = none({ writing: 'writing', lessonError });
+    expect(html).toContain('>Claude is writing this lesson…</h2>');
+    expect(html).toContain(
+      '<p>Look at the terminal. If Claude asks permission to save the file or run the check, answer yes. This page changes to the lesson when it is ready.</p>',
+    );
+    expect(buttons(html)).toEqual(['Open first line']);
+    expect(html).not.toContain('No lesson yet');
+    expect(html).not.toContain('cannot be shown');
+    expect(html).not.toContain('not valid JSON');
+  });
+
+  it('says that the terminal was closed, above what it shows without a request', () => {
+    const html = none({ writing: 'stopped' });
+    expect(html).toContain(`<p>${CLOSED}</p>`);
+    expect(html.indexOf(CLOSED)).toBeLessThan(html.indexOf('No lesson yet'));
+    expect(html).toContain(EXPLAINED);
+    expect(buttons(html)).toEqual(['Create lesson', 'Open first line']);
+  });
+});
+
+describe('a lesson that Claude writes again', () => {
+  const NOTE = 'Claude is writing this lesson again. Look at the terminal.';
+
+  it.each([false, true])('says so, with the lesson and without Refresh (stale: %s)', (stale) => {
+    const html = renderLesson(view({ writing: 'writing', stale }), opts);
+    expect(html).toContain(NOTE);
+    expect(html.indexOf(NOTE)).toBeLessThan(html.indexOf('class="flow"'));
+    expect(html).toContain('step 1 of 5');
+    expect(buttons(html)).not.toContain('Refresh');
+    expect(html).not.toContain('Some of the code in this lesson has changed.');
+  });
+
+  it.each([false, true])('looks as it did when the terminal was closed (stale: %s)', (stale) => {
+    const html = renderLesson(view({ writing: 'stopped', stale }), opts);
+    expect(html).toBe(renderLesson(view({ stale }), opts));
+    expect(html).not.toContain(NOTE);
   });
 });
 
 describe('with a broken lesson file', () => {
   const lessonError = 'lessons/login.json: not valid JSON';
 
-  it('shows the problem, keeps Start here and offers Refresh', () => {
+  it('shows the problem, offers Refresh and keeps Open first line', () => {
     const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError }), opts);
-    expect(html).toContain(lessonError);
-    expect(html).not.toContain('no lesson for');
+    expect(html).toContain(`The lesson cannot be shown. ${lessonError}`);
+    expect(html).not.toContain('No lesson yet');
     expect(tag(html, 'data-action="start"')).not.toContain('disabled');
-    expect(html).toContain('data-action="refresh"');
-    expect(html).not.toContain('data-action="create"');
+    expect(buttons(html)).toEqual(['Refresh', 'Open first line']);
+  });
+
+  it('says first that the terminal was closed, when it was', () => {
+    const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError, writing: 'stopped' }), opts);
+    expect(html).toContain(CLOSED);
+    expect(html.indexOf(CLOSED)).toBeLessThan(html.indexOf('The lesson cannot be shown.'));
+    expect(buttons(html)).toEqual(['Refresh', 'Open first line']);
   });
 
   it('gives the command to copy instead of Refresh when claude is not found', () => {
     const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError, claudeFound: false }), opts);
     expect(html).toContain(lessonError);
-    expect(html).not.toContain('no lesson for');
-    expect(html).toContain('data-action="copy"');
-    expect(html).not.toContain('data-action="refresh"');
+    expect(html).not.toContain('No lesson yet');
+    expect(buttons(html)).toEqual(['Open first line', 'Copy']);
   });
 
   it('escapes the problem', () => {
@@ -193,7 +250,8 @@ describe('with a lesson in a newer format', () => {
     const html = renderLesson(view({ hasLesson: false, steps: 0, lessonError, lessonNewer: true, claudeFound }), opts);
     expect(html).toContain('update Feature Trail');
     expect(tag(html, 'data-action="start"')).not.toContain('disabled');
-    for (const action of ['refresh', 'create', 'copy']) expect(html).not.toContain(`data-action="${action}"`);
+    expect(buttons(html)).toEqual(['Open first line']);
+    expect(html).not.toContain('No lesson yet');
     expect(html).not.toContain('/feature-trail login');
   });
 });
@@ -238,6 +296,11 @@ describe('lesson.css', () => {
   it('takes every colour from the theme', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|hsl|hwb|lab|lch|oklab|oklch)a?\(/i);
     expect(css).not.toMatch(/url\(|@import|@font-face/);
+  });
+
+  it('keeps the spinner still for a reader who asked for less motion', () => {
+    expect(css).toMatch(/\.writing::before {[^}]*var\(--vscode-progressBar-background\)[^}]*animation:/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) {\s*\.writing::before {\s*animation: none;/);
   });
 
   it('gives each kind its own chart colour', () => {

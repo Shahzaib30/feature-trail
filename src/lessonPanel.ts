@@ -9,6 +9,7 @@ import { renderLesson } from './lessonHtml';
 import { clampStep, toLessonView } from './lessonView';
 import { withoutLinks } from './plainText';
 import type { Progress } from './progress';
+import type { WritingStatus } from './writing';
 
 /** What media/lesson.js sends. */
 type Message =
@@ -39,6 +40,7 @@ export class LessonPanel implements vscode.Disposable {
     private readonly root: string | undefined,
     private readonly media: vscode.Uri,
     private readonly progress: Progress,
+    private readonly status: (featureId: string) => WritingStatus | undefined,
     private readonly events: Events,
   ) {}
 
@@ -53,12 +55,17 @@ export class LessonPanel implements vscode.Disposable {
     else this.select(0);
   }
 
-  /** Draws the open feature again from a new model. Keeps what is there if the feature is not in it. */
+  /**
+   * Draws the open feature again from a new model. Keeps what is there if the feature is not in it.
+   * A lesson that was not there before opens at its first step, with the code.
+   */
   update(model: TrailModel): void {
     const resolved = model.features.find(({ feature }) => feature.id === this.shown?.feature.id);
     if (!resolved) return;
+    const isNew = this.shown?.lesson === undefined && resolved.lesson !== undefined;
     this.shown = resolved;
-    this.render();
+    if (isNew) this.select(0);
+    else this.render();
   }
 
   /** Draws again what is shown, after something beside the model changed. */
@@ -148,6 +155,7 @@ export class LessonPanel implements vscode.Disposable {
       done: this.progress.done(feature.id),
       claudeFound: claudeFound(),
       command: claudeCommand(feature.id),
+      writing: this.status(feature.id),
     });
     // Every saved file leads here, and drawing the same page again would only make it flicker.
     const drawn = JSON.stringify(view);

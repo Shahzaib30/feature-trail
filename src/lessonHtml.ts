@@ -2,6 +2,7 @@
 // their text is trusted: everything goes through `esc` on its way into the page.
 import { wrapRows } from './core/layout';
 import type { Kind, Located } from './core/types';
+import type { WritingStatus } from './writing';
 
 export interface StepView {
   title: string;
@@ -38,6 +39,8 @@ export interface LessonView {
   claudeFound: boolean;
   /** What to type to create or refresh this lesson. */
   command: string;
+  /** What became of the request to Claude to write this lesson, if there was one. */
+  writing?: WritingStatus;
 }
 
 export interface RenderOptions {
@@ -83,7 +86,15 @@ ${view.example ? `<p class="quiet">The example: ${esc(view.example)}</p>` : ''}
 }
 
 function lesson(view: LessonView): string {
-  return [view.stale ? banner(view) : '', diagram(view), currentStep(view), commonChanges(view)].join('\n');
+  return [notice(view), diagram(view), currentStep(view), commonChanges(view)].join('\n');
+}
+
+/** What to know before reading the steps. While Claude is at work there is nothing to refresh. */
+function notice(view: LessonView): string {
+  if (view.writing === 'writing') {
+    return '<section class="note"><p>Claude is writing this lesson again. Look at the terminal.</p></section>';
+  }
+  return view.stale ? banner(view) : '';
 }
 
 function banner(view: LessonView): string {
@@ -154,46 +165,68 @@ ${items.join('\n')}
 
 function noLesson(view: LessonView): string {
   const startMissing = view.startStatus === 'missing';
-  const start = button('start', 'Start here', { primary: true, disabled: startMissing });
-  const intro = startMissing
+  const warning = startMissing
     ? '<p class="warning">The code changed: the line where this feature starts is no longer in the project.</p>'
-    : '<p>Start here opens the line where this feature begins.</p>';
+    : '';
+  const start = (primary: boolean) => button('start', 'Open first line', { primary, disabled: startMissing });
+
+  if (view.writing === 'writing') {
+    return `<section>
+<h2 class="writing">Claude is writing this lesson…</h2>
+<p>Look at the terminal. If Claude asks permission to save the file or run the check, answer yes. This page changes to the lesson when it is ready.</p>
+${warning}
+<div class="controls">${start(true)}</div>
+</section>`;
+  }
+
   const broken = view.lessonError !== undefined;
   const problem = broken ? `<p class="warning">The lesson cannot be shown. ${esc(view.lessonError ?? '')}</p>` : '';
   if (view.lessonNewer) {
     // Writing the lesson again would replace it with one in the old format.
     return `<section>
-${intro}
 ${problem}
-<div class="controls">${start}</div>
+${warning}
+<div class="controls">${start(true)}</div>
 </section>`;
   }
+
+  const heading = broken ? '' : '<h2>No lesson yet</h2>';
   if (view.claudeFound) {
+    const closed =
+      view.writing === 'stopped'
+        ? '<section><p>The terminal was closed before the lesson was written.</p></section>'
+        : '';
     const [advice, control] = broken
-      ? ['Refresh asks Claude to write it again, in a terminal you can see.', button('refresh', 'Refresh')]
+      ? [
+          'Refresh asks Claude to write it again, in a terminal you can see.',
+          button('refresh', 'Refresh', { primary: true }),
+        ]
       : [
-          'There is no lesson for it yet. Create lesson asks Claude to write one, in a terminal you can see.',
-          button('create', 'Create lesson'),
+          "Claude Code can write one. It opens a terminal, reads this feature's code and writes the steps. It takes about a minute and may ask permission to save the file: answer yes.",
+          button('create', 'Create lesson', { primary: true }),
         ];
-    return `<section>
-${intro}
+    return `${closed}
+<section>
+${heading}
 ${problem}
 <p>${advice}</p>
+${warning}
 <div class="controls">
-${start}
 ${control}
+${start(false)}
 </div>
 </section>`;
   }
-  const [heading, advice] = broken
+  const [commandHeading, advice] = broken
     ? ['Write the lesson again', 'To replace the lesson file']
     : ['Create the lesson', 'There is no lesson for this feature yet. To create one'];
   return `<section>
-${intro}
-<div class="controls">${start}</div>
+${heading}
+${warning}
+<div class="controls">${start(true)}</div>
 </section>
 <section>
-<h2>${heading}</h2>
+<h2>${commandHeading}</h2>
 ${problem}
 <p>${advice}, run this command in a terminal, in your project folder. It needs Claude Code.</p>
 ${commandToCopy(view.command)}

@@ -73,7 +73,7 @@
       },
       {
         "command": "featureTrail.startHere",
-        "title": "Start Here",
+        "title": "Open First Line",
         "category": "Feature Trail",
         "icon": "$(go-to-file)"
       },

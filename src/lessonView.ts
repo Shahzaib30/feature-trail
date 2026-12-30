@@ -2,7 +2,7 @@
 import type { ResolvedFeature } from './core/types';
 import type { LessonView } from './lessonHtml';
 
-export type PanelState = Pick<LessonView, 'current' | 'done' | 'claudeFound' | 'command'>;
+export type PanelState = Pick<LessonView, 'current' | 'done' | 'claudeFound' | 'command' | 'writing'>;
 
 export function toLessonView(resolved: ResolvedFeature, state: PanelState): LessonView {
   const { feature, start, lesson, lessonError, lessonNewer, stale } = resolved;
