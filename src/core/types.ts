@@ -1,6 +1,7 @@
 export type Kind = 'entry' | 'screen' | 'logic' | 'data' | 'external' | 'output';
 
-export type Group = 'Features' | 'Behind the scenes';
+/** An area name, such as `Clients`. */
+export type Group = string;
 
 export interface Anchor {
   file: string;

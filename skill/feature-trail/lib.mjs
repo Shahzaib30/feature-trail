@@ -20,8 +20,17 @@ export const SUPPORTED_VERSION = 1;
 /** @type {readonly import('../../src/core/types').Kind[]} */
 export const KINDS = ['entry', 'screen', 'logic', 'data', 'external', 'output'];
 
-/** @type {readonly import('../../src/core/types').Group[]} */
-export const GROUPS = ['Features', 'Behind the scenes'];
+/** The group of a feature that names none. */
+export const DEFAULT_GROUP = 'Features';
+
+/** The one group with a fixed name, for what nobody clicks. */
+export const BEHIND_THE_SCENES = 'Behind the scenes';
+
+export const MAX_GROUP = 40;
+
+// A longer list or more areas still loads; the checker only warns about them.
+export const MAX_FEATURES = 80;
+export const MAX_AREAS = 12;
 
 export const ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
@@ -141,7 +150,7 @@ function feature(data, path, ids, errors) {
     id,
     name: text(source.name, `${path}.name`, errors),
     summary: text(source.summary, `${path}.summary`, errors),
-    group: source.group === undefined ? 'Features' : oneOf(source.group, GROUPS, `${path}.group`, errors),
+    group: source.group === undefined ? DEFAULT_GROUP : area(source.group, `${path}.group`, errors),
     start: anchor(object(source.start, `${path}.start`, errors), `${path}.start`, errors),
   };
   if (source.lesson !== undefined) {
@@ -251,6 +260,20 @@ function text(value, path, errors) {
   if (typeof value === 'string' && value.trim() !== '') return value;
   errors.push(`${path}: must be a non-empty string`);
   return '';
+}
+
+/**
+ * @param {unknown} value
+ * @param {string} path
+ * @param {string[]} errors
+ * @returns {string} the area name without the spaces around it
+ */
+function area(value, path, errors) {
+  const name = typeof value === 'string' ? value.trim() : '';
+  // \p{Cc} covers line breaks and other control characters, which a list heading cannot show.
+  if (name !== '' && name.length <= MAX_GROUP && !/\p{Cc}/u.test(name)) return name;
+  errors.push(`${path}: must be an area name of 1 to ${MAX_GROUP} characters on one line`);
+  return DEFAULT_GROUP;
 }
 
 /**

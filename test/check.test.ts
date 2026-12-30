@@ -67,6 +67,33 @@ describe('runCheck', () => {
     expect(runCheck(copy).warnings[0]).toMatch(/3 steps; aim for 4 to 9/);
   });
 
+  function editFeatures(count: number, group: (i: number) => string) {
+    const path = join(copy, '.featuretrail/index.json');
+    const index = JSON.parse(readFileSync(path, 'utf8'));
+    const { lesson, ...plain } = index.features[0];
+    index.features = Array.from({ length: count }, (_, i) => ({ ...plain, id: 'f' + i, group: group(i) }));
+    writeFileSync(path, JSON.stringify(index));
+  }
+
+  it('warns about more than 80 features', () => {
+    editFeatures(81, () => 'Features');
+    const { problems, warnings } = runCheck(copy);
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual(['.featuretrail/index.json: 81 features; the limit is 80']);
+  });
+
+  it('warns about more than 12 areas', () => {
+    editFeatures(13, (i) => 'Area ' + i);
+    const { problems, warnings } = runCheck(copy);
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual(['.featuretrail/index.json: 13 areas; aim for at most 12']);
+  });
+
+  it('does not warn at 80 features in 12 areas and Behind the scenes', () => {
+    editFeatures(80, (i) => (i < 12 ? 'Area ' + i : 'Behind the scenes'));
+    expect(runCheck(copy).warnings).toEqual([]);
+  });
+
   it('reports a project without lesson files', () => {
     rmSync(join(copy, '.featuretrail'), { recursive: true });
     expect(runCheck(copy).problems[0]).toMatch(/\.featuretrail\/index\.json does not exist/);

@@ -3,7 +3,16 @@
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { locateSnippet, MAX_BYTES, parseJson, validateIndex, validateLesson } from './lib.mjs';
+import {
+  BEHIND_THE_SCENES,
+  locateSnippet,
+  MAX_AREAS,
+  MAX_BYTES,
+  MAX_FEATURES,
+  parseJson,
+  validateIndex,
+  validateLesson,
+} from './lib.mjs';
 
 /** @typedef {import('../../src/core/types').Anchor} Anchor */
 
@@ -48,6 +57,14 @@ export function runCheck(root) {
 
   problems.push(...startProblems);
   const features = index?.features.length ?? 0;
+  if (features > MAX_FEATURES) {
+    warnings.push(`${indexPath}: ${features} features; the limit is ${MAX_FEATURES}`);
+  }
+  const areas = new Set(index?.features.map((feature) => feature.group));
+  areas.delete(BEHIND_THE_SCENES);
+  if (areas.size > MAX_AREAS) {
+    warnings.push(`${indexPath}: ${areas.size} areas; aim for at most ${MAX_AREAS}`);
+  }
   const summary = problems.length ? '' : `OK: ${count(features, 'feature')}, ${count(lessons, 'lesson')}`;
   return { problems, warnings, summary };
 }

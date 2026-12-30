@@ -70,6 +70,25 @@ describe('good files', () => {
     expect(result.ok && 'lesson' in result.value.features[0]).toBe(false);
   });
 
+  const groupOf = (group: string) => {
+    const data = goodIndex();
+    data.features[0].group = group;
+    const result = validateIndex(data);
+    return result.ok ? result.value.features[0].group : result.errors;
+  };
+
+  it('accepts any area name as the group', () => {
+    expect(groupOf('Client portal')).toBe('Client portal');
+  });
+
+  it('stores the group without the spaces around it', () => {
+    expect(groupOf('  Billing ')).toBe('Billing');
+  });
+
+  it('accepts a 40 character group, counted after trimming', () => {
+    expect(groupOf(`  ${'x'.repeat(40)}  `)).toBe('x'.repeat(40));
+  });
+
   it('ignores unknown extra fields', () => {
     const data = goodLesson();
     data.extra = 1;
@@ -94,7 +113,10 @@ describe('bad index files', () => {
     ['drive letter path', 'features[0].start.file', (f) => (f.features[0].start.file = 'C:/a.ts')],
     ['backslash path', 'features[0].start.file', (f) => (f.features[0].start.file = 'src\\a.ts')],
     ['lesson outside folder', 'features[0].lesson', (f) => (f.features[0].lesson = '../../login.json')],
-    ['unknown group', 'features[0].group', (f) => (f.features[0].group = 'Other')],
+    ['a blank group', 'features[0].group', (f) => (f.features[0].group = '   ')],
+    ['a 41 character group', 'features[0].group', (f) => (f.features[0].group = 'x'.repeat(41))],
+    ['a group on two lines', 'features[0].group', (f) => (f.features[0].group = 'A\nB')],
+    ['a group that is a number', 'features[0].group', (f) => (f.features[0].group = 7)],
     ['duplicate id', 'features[1].id', (f) => f.features.push({ ...f.features[0] })],
     ['empty name', 'features[0].name', (f) => (f.features[0].name = '')],
     ['missing start', 'features[0].start', (f) => delete f.features[0].start],

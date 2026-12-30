@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
-import { GROUPS } from '../skill/feature-trail/lib.mjs';
 import type { Group, ResolvedFeature, TrailModel } from './core/types';
+import { groupNames } from './featureGroups';
 import { featureContext, featureIcon } from './featureItem';
 import type { Progress } from './progress';
 import { viewMessage } from './viewMessage';
@@ -34,7 +34,7 @@ export class FeaturesView implements vscode.TreeDataProvider<Node>, vscode.Dispo
   }
 
   getChildren(node?: Node): Node[] {
-    if (node === undefined) return GROUPS.filter((group) => this.inGroup(group).length > 0);
+    if (node === undefined) return groupNames(this.features.map(({ feature }) => feature));
     return typeof node === 'string' ? this.inGroup(node) : [];
   }
 

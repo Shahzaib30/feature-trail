@@ -24,7 +24,7 @@ You write a list of a project's features, and lessons that walk through how each
 - `index.json` does not exist: create the list first, then carry on with the lesson or lessons.
 - The feature is not in the list: tell the user which features exist, add that `/feature-trail` updates the list if the feature is new, and stop. Write no lesson.
 
-**Running `/feature-trail` again.** Update the existing list. Features that are still there keep their `id` and their `lesson` value. Add what is new, correct the `start` points, and remove features whose code is gone.
+**Running `/feature-trail` again.** Update the existing list. Features that are still there keep their `id` and their `lesson` value. Add what is new, correct the `start` points, and remove features whose code is gone. Features may move to a new area. Their `id` and `lesson` values never change when they do.
 
 **For `all`,** run the checker (see the last step) before you write any lesson.
 
@@ -36,6 +36,8 @@ Otherwise sort the features by what it prints:
 - A problem line names its lesson file: write that lesson again, tracing the code from the start.
 - Anything else: the lesson is good. Skip it, because rewriting it would spend the user's Claude usage for nothing.
 
+When more than 10 lessons are to be written, tell the user how many and ask before writing the first.
+
 Finish one lesson completely, including the last step, before starting the next. If the work is interrupted, everything written so far still opens. Tell the user about each lesson as you finish it, and if the run stops early, name the lessons that are left unwritten.
 
 ## Finding the features
@@ -44,12 +46,14 @@ A feature is something a person using the project can see or do: "Log in", "Chec
 
 Look where features are switched on: pages and routes, menus and buttons, commands and their options, plugin hooks, tool handlers, scheduled jobs. The README tells you what the project is for, but list only what the code really does.
 
-- **Group `Features`:** what the user sees or does. Use the name shown in the app when there is one.
-- **Group `Behind the scenes`:** the few things nobody clicks but a newcomer goes looking for, such as settings, database setup and scheduled jobs. Folders, helper functions, libraries, tests and build files do not belong in either group.
+- **A small project** has 5 to 15 features, in two groups: `Features`, for what the user sees or does, and `Behind the scenes`. It may have fewer than 5.
+- **A project with more than 15 features:** list every feature a user can reach, up to 80. Sort them into areas of 3 to 12 features each, at most 12 areas. A feature's area goes in its `group`.
+- **Name each area as the app's own menu does,** in 1 to 3 words: "Clients", "Billing", "Client portal".
+- **`Behind the scenes`** stays the one group for the few things nobody clicks but a newcomer goes looking for, such as settings, database setup and scheduled jobs. Folders, helper functions, libraries, tests and build files are not features.
 
-Aim for 5 to 15 features in total, and never write more than 20. A small project may have fewer. When there are too many, keep the ones a user meets first and say in your reply what you left out. Put them in the order a user meets them.
+Name each feature as the app does when it has a name for it. Put the areas, and the features inside each one, in the order a user meets them. If 80 is not enough, keep what a user meets first and say in your reply what you left out.
 
-Each feature needs a **Start here** (`start`): the first line of the project's own code that runs when someone uses the feature. For a button that is the code that handles the click, not the top of the file or an import.
+Each feature needs **the first line** (`start`): the line of the project's own code that runs first when someone uses the feature. For a button that is the code that handles the click, not the top of the file or an import.
 
 ## Writing a lesson
 
@@ -57,7 +61,7 @@ Read `format.md` for the fields and `example-lesson.json` for a finished lesson.
 
 ### 1. Trace the real path
 
-Start at the Start here line and follow what happens when everything goes right, one call at a time, until the user sees the result. Open every file on the way. When one part calls another, find the code that actually receives the call: match the address the page sends to with the route that handles it, and the function name with its definition. A likely-looking file name is not evidence; projects built with Claude often contain an older version that nothing uses any more.
+Start at the first line and follow what happens when everything goes right, one call at a time, until the user sees the result. Open every file on the way. When one part calls another, find the code that actually receives the call: match the address the page sends to with the route that handles it, and the function name with its definition. A likely-looking file name is not evidence; projects built with Claude often contain an older version that nothing uses any more.
 
 Describe what the code does today, even if a comment or the README says otherwise. If the path breaks off, for example a button that calls a route that does not exist, tell the user in your reply and end the lesson at the last step that works.
 
@@ -66,7 +70,7 @@ Describe what the code does today, even if a comment or the README says otherwis
 A step is a moment the reader would notice or might want to change: the click, the check, the save, the message sent to another service, the result on screen. Leave out code that only passes things along. If you have more than 9, join steps that do one job together. If you have fewer than 4, you have probably skipped the trigger, the place data is read or saved, or what the user sees at the end.
 
 - The steps are one straight line, in the order the code runs. What happens when something goes wrong can be a sentence in `explain`; it is never its own step.
-- The first step is the feature's Start here. If tracing shows a better starting line, correct `start` in `index.json` too.
+- The first step is the feature's first line. If tracing shows a better starting line, correct `start` in `index.json` too.
 - Point each step at the line that does the work, in the project's own code. For an outside service or a library, use the line that calls it.
 - The `title` goes in a small diagram box: 2 to 5 words saying what happens. "Check the password", not "validateCredentials()".
 

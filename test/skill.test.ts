@@ -23,6 +23,19 @@ describe('the Claude skill', () => {
     for (const kind of KINDS) expect(format).toContain('`' + kind + '`');
   });
 
+  it('asks for areas and up to 80 features', () => {
+    const skill = read('skill/feature-trail/SKILL.md');
+    expect(skill).toContain('80');
+    expect(skill).toMatch(/\bareas\b/);
+    expect(skill).not.toContain('never write more than 20');
+  });
+
+  it('calls a feature\'s starting point the first line', () => {
+    for (const file of ['SKILL.md', 'format.md']) {
+      expect(read(`skill/feature-trail/${file}`)).not.toContain('Start here');
+    }
+  });
+
   it('tells Claude to run the checker', () => {
     expect(read('skill/feature-trail/SKILL.md')).toContain('check.mjs');
   });

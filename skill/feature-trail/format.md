@@ -30,8 +30,8 @@ Two kinds of file, both plain JSON with no comments, in `.featuretrail/` at the 
 | `id` | Lowercase letters, digits and hyphens, starting with a letter or digit, at most 64 characters, used once. Make it from the name. Never change it later. Do not use `all`, which is a command. |
 | `name` | What the user would call the feature, in 1 to 4 words. |
 | `summary` | One sentence saying what it does for the user. |
-| `group` | `Features` or `Behind the scenes`, spelled exactly so. |
-| `start` | The Start here point: `file`, `line` and `snippet`, as described below. |
+| `group` | The area the feature belongs to, 1 to 40 characters, such as `Clients`. Use `Features` in a small project. `Behind the scenes`, spelled exactly so, is for what nobody clicks. |
+| `start` | The first line: `file`, `line` and `snippet`, as described below. |
 | `lesson` | Optional. Exactly `lessons/<id>.json`. Leave it out until that file exists, and add it when you write the lesson. |
 
 ## `lessons/<id>.json`: one lesson
@@ -96,4 +96,4 @@ Problems are printed as `<file>: <problem>`. Fix the ones in files you wrote in 
 | `not valid JSON` | Usually an unescaped `"` or a comma after the last item. |
 | `steps[2].kind: must be one of ...` | The named field breaks a rule above. Counting starts at 0, so `steps[2]` is the third step. |
 
-A line starting with `warning:` does not fail the check. It means a lesson has fewer than 4 or more than 9 steps; look at the step choice again.
+A line starting with `warning:` does not fail the check. About a lesson, it means fewer than 4 or more than 9 steps; look at the step choice again. About `index.json`, it means more than 80 features or more than 12 areas; keep fewer features or join areas.
