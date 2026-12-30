@@ -23,11 +23,41 @@ describe('the Claude skill', () => {
     for (const kind of KINDS) expect(format).toContain('`' + kind + '`');
   });
 
-  it('asks for areas and up to 80 features', () => {
+  it('asks for the whole list, without a limit on features or areas', () => {
     const skill = read('skill/feature-trail/SKILL.md');
-    expect(skill).toContain('80');
     expect(skill).toMatch(/\bareas\b/);
-    expect(skill).not.toContain('never write more than 20');
+    for (const old of ['up to 80', 'at most 12 areas', 'If 80 is not enough']) expect(skill).not.toContain(old);
+    const format = read('skill/feature-trail/format.md');
+    for (const old of ['more than 80', 'more than 12 areas']) expect(format).not.toContain(old);
+  });
+
+  it('builds the list in the work file and puts it in place with --finish', () => {
+    for (const file of ['SKILL.md', 'format.md']) {
+      const text = read(`skill/feature-trail/${file}`);
+      expect(text).toContain('index.next.json');
+      expect(text).toContain('--finish');
+    }
+  });
+
+  it('adds what the user asks for and marks it', () => {
+    const skill = read('skill/feature-trail/SKILL.md');
+    expect(skill).toContain('/feature-trail add');
+    expect(skill).toContain('"asked": true');
+    expect(read('skill/feature-trail/format.md')).toContain('asked');
+  });
+
+  it('asks for a step for every important moment, at most 30', () => {
+    for (const file of ['SKILL.md', 'format.md']) {
+      const text = read(`skill/feature-trail/${file}`);
+      expect(text).toContain('at most 30');
+      expect(text).not.toContain('4 to 9');
+    }
+  });
+
+  it('ends a lesson by saying what was left out', () => {
+    const skill = read('skill/feature-trail/SKILL.md');
+    expect(skill).toContain('Nothing important on this path was left out.');
+    expect(skill).toContain('Left out:');
   });
 
   it('finds the features again when it updates a list', () => {

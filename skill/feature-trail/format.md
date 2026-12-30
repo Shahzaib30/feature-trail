@@ -27,12 +27,23 @@ Two kinds of file, both plain JSON with no comments, in `.featuretrail/` at the 
 | Field | Value |
 | --- | --- |
 | `version` | Always `1`. |
-| `id` | Lowercase letters, digits and hyphens, starting with a letter or digit, at most 64 characters, used once. Make it from the name. Never change it later. Do not use `all`, which is a command. |
+| `id` | Lowercase letters, digits and hyphens, starting with a letter or digit, at most 64 characters, used once. Make it from the name. Never change it later. Do not give a new feature the id `all` or `add`, which are commands. |
 | `name` | What the user would call the feature, in 1 to 4 words. |
 | `summary` | One sentence saying what it does for the user. |
 | `group` | The area the feature belongs to, 1 to 40 characters, such as `Clients`. Use `Features` in a small project. `Behind the scenes`, spelled exactly so, is for what nobody clicks. |
 | `start` | The first line: `file`, `line` and `snippet`, as described below. |
 | `lesson` | Optional. Exactly `lessons/<id>.json`. Leave it out until that file exists, and add it when you write the lesson. |
+| `asked` | Optional. `true` for a feature the user asked for with `/feature-trail add`. An update keeps such a feature as long as its code exists. |
+
+### `index.next.json`: the work file
+
+A list is built in `.featuretrail/index.next.json`, which has the same format, and the extension never reads it. `check.mjs` with `--finish` does this:
+
+- **The work file is there and valid:** each feature gets its `lesson` value if `lessons/<id>.json` exists, and loses it if not. The list then replaces `index.json`, and the work file is removed.
+- **The work file breaks a rule above:** its problems are printed and nothing changes.
+- **There is no work file:** the content of `index.json` stays as it is. Only its modification time is set, which tells the extension that the run has ended.
+
+Then `index.json` and its lessons are checked, unless putting the list in place failed.
 
 ## `lessons/<id>.json`: one lesson
 
@@ -41,7 +52,7 @@ Two kinds of file, both plain JSON with no comments, in `.featuretrail/` at the 
 | `version` | Always `1`. |
 | `id`, `name`, `summary` | The same as the feature's in `index.json`. |
 | `example` | One sentence introducing the made-up case the lesson follows. |
-| `steps` | A list of 4 to 9 steps, in the order the code runs. |
+| `steps` | A list of steps in the order the code runs, at most 30. |
 | `changes` | A list of 2 to 4 common changes. |
 
 Each step:
@@ -85,7 +96,7 @@ The diagram colours each box by its kind. Pick the one that says what the step m
 
 ## What the checker says
 
-Problems are printed as `<file>: <problem>`. Fix the ones in files you wrote in this run, using the table below. Leave any other lesson untouched and report it as out of date, as SKILL.md describes.
+Problems are printed as `<file>: <problem>`. SKILL.md says which ones to fix and which to leave and report. This table says how to fix them.
 
 | Message | What to do |
 | --- | --- |
@@ -95,5 +106,13 @@ Problems are printed as `<file>: <problem>`. Fix the ones in files you wrote in 
 | `store.js cannot be read` or `store.js is larger than 5 MB` | The extension cannot open it either. Correct the path if it is wrong; otherwise point the step at a different file. |
 | `not valid JSON` | Usually an unescaped `"` or a comma after the last item. |
 | `steps[2].kind: must be one of ...` | The named field breaks a rule above. Counting starts at 0, so `steps[2]` is the third step. |
+| `.featuretrail/index.json: would be larger than 5 MB` | The list was not put in place. Shorten the summaries and snippets in the work file. |
+| `.featuretrail/index.json cannot be written` or `.featuretrail/index.json: cannot be updated` | The system does not let the checker change the file. You cannot fix this; tell the user. |
 
-A line starting with `warning:` does not fail the check. About a lesson, it means fewer than 4 or more than 9 steps; look at the step choice again. About `index.json`, it means more than 80 features or more than 12 areas; keep fewer features or join areas.
+A line starting with `warning:` does not fail the check and can appear beside `OK:`.
+
+| Warning | What to do |
+| --- | --- |
+| `<lesson file>: 3 steps; a trigger, a save or a result is probably missing` | The lesson has fewer than 4 steps. If you wrote it in this run, look at the step choice again. |
+| `asked feature <id> is not in the new list` | Put the feature back, or name it in your reply if its code is gone. SKILL.md describes how. |
+| `.featuretrail/index.next.json could not be removed; delete it` | The new list is in place. Ask the user to delete this file, because the next run would take it for an unfinished list. |
