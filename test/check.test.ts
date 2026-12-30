@@ -17,7 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { finishList, runCheck } from '../skill/feature-trail/check.mjs';
+import { finishList, runCheck, startList } from '../skill/feature-trail/check.mjs';
 
 const sample = join(__dirname, '../sample');
 const script = join(__dirname, '../skill/feature-trail/check.mjs');
@@ -328,6 +328,67 @@ describe('finishList', () => {
   });
 });
 
+describe('startList', () => {
+  const nothing = { problems: [], note: '' };
+  const started = {
+    problems: [],
+    note: 'Started: .featuretrail/index.next.json is a copy of the list. Edit it, then run --finish.',
+  };
+  const unfinished = {
+    problems: [],
+    note: 'Unfinished: .featuretrail/index.next.json is already there. Complete it, then run --finish.',
+  };
+  const cannot = { problems: ['.featuretrail/index.next.json cannot be written'], note: '' };
+
+  it('copies the list to the work file byte for byte and leaves the list alone', () => {
+    // A mark at the start and Windows line ends, which reading and writing as data would lose.
+    const bytes = Buffer.from('\ufeff' + JSON.stringify(readIndex(), null, 4).replaceAll('\n', '\r\n'));
+    writeFileSync(indexFile(), bytes);
+    utimesSync(indexFile(), new Date(0), new Date(0));
+    expect(startList(copy)).toEqual(started);
+    expect(readFileSync(workFile())).toEqual(bytes);
+    expect(readFileSync(indexFile())).toEqual(bytes);
+    expect(statSync(indexFile()).mtime).toEqual(new Date(0));
+  });
+
+  it('leaves a work file that is already there as it is', () => {
+    writeFileSync(workFile(), '{');
+    expect(startList(copy)).toEqual(unfinished);
+    expect(readFileSync(workFile(), 'utf8')).toBe('{');
+  });
+
+  it('copies nothing when there is no list', () => {
+    rmSync(folder(), { recursive: true });
+    expect(startList(copy)).toEqual(nothing);
+    expect(existsSync(folder())).toBe(false);
+  });
+
+  it.each(['{', '{"version":1,"features":{}}'])('copies nothing when the list is invalid (%s)', (text) => {
+    writeFileSync(indexFile(), text);
+    expect(startList(copy)).toEqual(nothing);
+    expect(existsSync(workFile())).toBe(false);
+    expect(readFileSync(indexFile(), 'utf8')).toBe(text);
+  });
+
+  it('reports a folder at the path of the work file', () => {
+    mkdirSync(workFile());
+    expect(startList(copy)).toEqual(cannot);
+    expect(readdirSync(workFile())).toEqual([]);
+  });
+
+  it.skipIf(process.platform === 'win32').each(['store.js', 'not-there'])(
+    'does not write through a link to %s',
+    (name) => {
+      const outside = join(copy, name);
+      const before = existsSync(outside) ? readFileSync(outside) : undefined;
+      symlinkSync(outside, workFile());
+      expect(startList(copy)).toEqual(cannot);
+      expect(lstatSync(workFile()).isSymbolicLink()).toBe(true);
+      expect(existsSync(outside) ? readFileSync(outside) : undefined).toEqual(before);
+    },
+  );
+});
+
 describe('command line', () => {
   it('prints the summary for a good project', () => {
     expect(execFileSync('node', [script, copy], { encoding: 'utf8' })).toBe('OK: 3 features, 1 lesson\n');
@@ -394,5 +455,44 @@ describe('command line', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('OK: 3 features, 1 lesson\n');
     expect(existsSync(workFile())).toBe(true);
+  });
+
+  it('starts the work file, names what is out of date and prints the summary', () => {
+    const result = run('--start', copy);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(
+      'Started: .featuretrail/index.next.json is a copy of the list. Edit it, then run --finish.\nOK: 3 features, 1 lesson\n',
+    );
+    expect(readFileSync(workFile())).toEqual(readFileSync(indexFile()));
+  });
+
+  it('checks the list with --start although there is a work file already', () => {
+    writeFileSync(workFile(), '{');
+    rmSync(join(copy, 'store.js'));
+    const result = run(copy, '--start');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/^Unfinished: .*\n\.featuretrail\//);
+    expect(result.stdout).toMatch(/\.featuretrail\/index\.json: .*store\.js does not exist/);
+    expect(readFileSync(workFile(), 'utf8')).toBe('{');
+  });
+
+  it('prints only what the check says with --start when there is no list', () => {
+    rmSync(folder(), { recursive: true });
+    const result = run(copy, '--start');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('.featuretrail/index.json does not exist\n');
+  });
+
+  it('changes nothing with both --start and --finish', () => {
+    writeWork((index) => index.features.splice(1, 1));
+    const list = readFileSync(indexFile());
+    const work = readFileSync(workFile());
+    utimesSync(indexFile(), new Date(0), new Date(0));
+    const result = run(copy, '--start', '--finish');
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('use --start or --finish, not both\n');
+    expect(readFileSync(indexFile())).toEqual(list);
+    expect(readFileSync(workFile())).toEqual(work);
+    expect(statSync(indexFile()).mtime).toEqual(new Date(0));
   });
 });

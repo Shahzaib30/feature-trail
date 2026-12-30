@@ -27,7 +27,13 @@ You write a list of a project's features, and lessons that walk through how each
 - `index.json` does not exist: create the list first and put it in place, then carry on with the lesson or lessons.
 - The feature is not in the list: name the closest matches, at most 10, and say how many features the list has. Add that `/feature-trail add <words>` puts a missing one in the list, and stop. Write no lesson.
 
-**Running `/feature-trail` again** updates the list. Run the checker first, without `--finish` (see the last step). It names the first lines that are out of date, so the others need no second read. If it reports that `index.json` itself is invalid, it checked no first lines: read every first line as for a new list, and carry over what you can still read in the old one.
+**Running `/feature-trail` again** updates the list. Begin with the checker's `--start`, in place of the plain check:
+
+```
+node "<skill folder>/check.mjs" "<project root>" --start
+```
+
+It copies the list into the work file and names the first lines that are out of date, so the others need no second read. Make the update in that copy with Edit: correct what moved, then add what is missing, area by area. Write the work file anew instead only when the list needs another shape altogether: an old list without areas in a project that needs them, or a list the checker calls invalid, which it does not copy. For an invalid list it checked no first lines: read every first line as for a new list, and carry over what you can still read in the old one.
 
 Read the whole old `index.json` before you write anything. Then find the features again by the rules under "Finding the features", as if there were no list, because an older list may have stopped at 20 or 80 features.
 
@@ -72,15 +78,17 @@ Each feature needs **the first line** (`start`): the line of the project's own c
 
 Build every list, new or updated, in the work file `.featuretrail/index.next.json`. It has the format of `index.json`; `format.md`, in the same folder as this file, describes the fields. Leave `index.json` alone until the end, so that the reader never sees half a list and an interrupted update loses nothing. This holds for an update of a long list too, however few features changed: do not edit `index.json` in its place. Write no other file either: no helper script and no notes. A script needs a permission the user may not give, and it stays behind in their project.
 
+A new list is written into the work file area by area. An update starts from the copy that `--start` made and takes the same steps, adding what the copy lacks.
+
 1. Work out the areas from the app's navigation and write them in a message, not in a file. They are your plan and show the user what is coming. In a small project they are its two groups.
-2. Take the first area. Find its features and their first lines, then save the work file with that area in it.
-3. Do the same for each further area, one at a time. Add it with Edit after the last feature in the file, because writing the whole file again takes longer with every area. Save after each area: what is saved survives an interruption.
+2. Take the first area. Find its features and their first lines, then save the work file with that area complete.
+3. Do the same for each further area, one at a time. Use Edit, because writing the whole file again takes longer with every area: a new area goes after the last feature in the file, and a feature missing from an area that is already there goes beside the others in it. Save after each area: what is saved survives an interruption.
 4. `Behind the scenes` comes last.
 5. Compare the project's routes, pages and commands with the work file once, because the navigation does not show everything. Add what is missing, in a new area if none fits.
 6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. For each one that is missing, add it or leave it out by the rules under "Running `/feature-trail` again". If the same feature is there under a new id, give that entry the old id instead, and never leave the old id out as a duplicate: its lesson and the reader's progress hang on the id.
 7. Run the checker with `--finish` (see the last step). It puts the work file in place as `index.json`.
 
-**Look for a work file before you start.** One that is already there is an unfinished list from a run that was interrupted. If there is also an `index.json`, that run was an update: read `index.json` and apply the rules under "Running `/feature-trail` again". The areas in the work file were saved whole, so keep them and their names. Check that their first lines are still where the file says (a search is enough) and correct the ones that moved. The plan was only in a message and is lost, so work out the areas again and carry on with the missing ones. If the file is not valid JSON, write it anew.
+**Look for a work file before you start.** One that is already there is from a run that was interrupted. Without an `index.json` it is an unfinished new list: its areas were saved whole, so keep them and their names, and carry on with the missing ones. With an `index.json` the run was an update, and the file is the copy with the edits made so far: read `index.json`, apply the rules under "Running `/feature-trail` again" and go through every area, because one that is in the file may not have been looked at yet. Either way, check that the first lines are still where the file says (a search is enough) and correct the ones that moved. The plan was only in a message and is lost, so work out the areas again. If the file is not valid JSON, write it anew.
 
 ## Adding what the user asks for
 
@@ -210,7 +218,7 @@ When everything is up to date, the checker prints a line starting with `OK:`. If
 - It only opens lessons that `index.json` points to. Confirm that each lesson you wrote has its `lesson` value there, or it was never checked.
 - It cannot tell whether an explanation is true or clear. Read each lesson once more as the newcomer would.
 
-If Node is not installed, or the user does not allow the checker to run, compare every snippet with its line yourself and tell the user the checker could not run. For a list built in the work file, also write the finished list to `index.json` yourself and ask the user to delete `.featuretrail/index.next.json`, which the next run would take for an unfinished list.
+If Node is not installed, or the user does not allow the checker to run, compare every snippet with its line yourself and tell the user the checker could not run. For a list built in the work file, also write the finished list to `index.json` yourself and ask the user to delete `.featuretrail/index.next.json`, which the next run would take for an unfinished list. For an update, copy the list to the work file with Read and Write in place of `--start`; if the list is too long for that, you may edit `index.json` in place, and say so in your reply.
 
 ## Your reply
 

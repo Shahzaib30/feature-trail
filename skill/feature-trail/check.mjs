@@ -1,7 +1,8 @@
 // Checks that the files in .featuretrail/ are valid and point at real lines.
-// Usage: node check.mjs [project root] [--finish]
+// Usage: node check.mjs [project root] [--start | --finish]
+// With --start, the list is copied to the work file before the check, so that an update can be edited there.
 // With --finish, a finished feature list in the work file is put in place before the check.
-import { existsSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { locateSnippet, MAX_BYTES, parseJson, validateIndex, validateLesson } from './lib.mjs';
@@ -53,6 +54,37 @@ export function runCheck(root) {
   const features = index?.features.length ?? 0;
   const summary = problems.length ? '' : `OK: ${count(features, 'feature')}, ${count(lessons, 'lesson')}`;
   return { problems, warnings, summary };
+}
+
+/**
+ * Copies the list to the work file, for an update to be made there. A work file that is already there
+ * is left as it is. A list that is missing or invalid is not copied: the check says what is wrong.
+ * @param {string} root the project folder that holds .featuretrail/
+ * @returns {{ problems: string[], note: string }} `note` says what became of the work file, if anything
+ */
+export function startList(root) {
+  const work = join(root, WORK);
+  const cannot = { problems: [`${WORK} cannot be written`], note: '' };
+  // Not followed: whoever edits a link writes through it, to wherever the project points it.
+  let there;
+  try {
+    there = lstatSync(work, { throwIfNoEntry: false });
+  } catch {
+    return cannot;
+  }
+  if (there) {
+    if (!there.isFile()) return cannot;
+    return { problems: [], note: `Unfinished: ${WORK} is already there. Complete it, then run --finish.` };
+  }
+  if (!readJson(root, INDEX, validateIndex, [])) return { problems: [], note: '' };
+  try {
+    writeFileSync(work, readFileSync(join(root, INDEX)), { flag: 'wx' });
+  } catch {
+    // Half a copy would be taken for an unfinished list.
+    remove(work);
+    return cannot;
+  }
+  return { problems: [], note: `Started: ${WORK} is a copy of the list. Edit it, then run --finish.` };
 }
 
 /**
@@ -215,11 +247,17 @@ function count(number, noun) {
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const root = args.find((arg) => !arg.startsWith('--')) ?? '.';
-  const finished = args.includes('--finish') ? finishList(root) : { problems: [], warnings: [] };
-  // A list that was not put in place is not checked: its problems are the only thing to fix.
-  const { problems, warnings, summary } = finished.problems.length ? { ...finished, summary: '' } : runCheck(root);
-  // A failed finish has no warnings, so none are printed twice.
-  for (const warning of [...finished.warnings, ...warnings]) console.error(`warning: ${warning}`);
-  for (const line of problems.length ? problems : [summary]) console.log(line);
+  const start = args.includes('--start');
+  const finish = args.includes('--finish');
+  // What is done to the work file before the check.
+  const before = { problems: /** @type {string[]} */ ([]), warnings: /** @type {string[]} */ ([]), note: '' };
+  if (start && finish) before.problems.push('use --start or --finish, not both');
+  else if (start) Object.assign(before, startList(root));
+  else if (finish) Object.assign(before, finishList(root));
+  // Nothing is checked after a failure: its problems are the only thing to fix.
+  const { problems, warnings, summary } = before.problems.length ? { ...before, summary: '' } : runCheck(root);
+  // A failed step has no warnings, so none are printed twice.
+  for (const warning of [...before.warnings, ...warnings]) console.error(`warning: ${warning}`);
+  for (const line of [before.note, ...(problems.length ? problems : [summary])].filter(Boolean)) console.log(line);
   process.exitCode = problems.length ? 1 : 0;
 }

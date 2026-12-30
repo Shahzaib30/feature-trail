@@ -39,6 +39,12 @@ describe('the Claude skill', () => {
     }
   });
 
+  it('starts an update from a copy of the list with --start', () => {
+    for (const file of ['SKILL.md', 'format.md']) {
+      expect(read(`skill/feature-trail/${file}`)).toContain('--start');
+    }
+  });
+
   it('adds what the user asks for and marks it', () => {
     const skill = read('skill/feature-trail/SKILL.md');
     expect(skill).toContain('/feature-trail add');

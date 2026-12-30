@@ -91,6 +91,8 @@ Checker and library (`lib.mjs`, `check.mjs`): `MAX_FEATURES` and `MAX_AREAS` and
 
 Without `--finish` the checker behaves as in 0.2 and ignores the work file. The extension never reads the work file.
 
+**Starting an update.** `check.mjs <root> --start` copies a valid `index.json`, byte for byte, to the work file, leaves a work file that is already there untouched, and then checks as usual; the update is edited in that copy. It was added after two real updates of long lists (170 and 181 features) edited `index.json` in place: writing 66 KB again for nine new features is not worth it to a model, and a rule that forbade the edit did not change that.
+
 Because `index.json` now changes once, at the end, the 0.2 rule "the request is over when `index.json` is valid and has changed" stays correct for a list of any size. Two things follow from it (my calls):
 
 - **No lesson may be started from the extension while a list request is under way.** A lesson run writes its `lesson` value into `index.json`, which would end the list request early. Create lesson, Refresh and Write again then show: `Claude is updating the feature list. Ask for the lesson when it is done.` and start nothing.

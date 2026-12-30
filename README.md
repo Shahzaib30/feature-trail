@@ -75,7 +75,7 @@ A list made by an older version stays as it is until you click **Update Feature 
 
 The **Update Feature List** button (the sparkle icon at the top of the list) has Claude Code read your project again, for example after you added a feature. It asks first. Claude Code then looks for all the features again, not only the new ones. If there are more than 15, it sorts them all into areas, also those from an old list. Lessons you already have are kept, and so are the features you asked for, as long as their code is still there. On a large project this takes a few minutes.
 
-Claude Code builds the list one area at a time, in a second file called `index.next.json`, and puts it in place at the end. So the list in the side bar does not grow while you wait: it changes once, when Claude Code is done. If the run is stopped halfway, the old list stays, and the next update carries on from the areas already written.
+Claude Code works through the list one area at a time, in a second file called `index.next.json` (an update starts it as a copy of the list you have), and puts it in place at the end. So the list in the side bar does not grow while you wait: it changes once, when Claude Code is done. If the run is stopped halfway, the old list stays, and the next update carries on from what is already in that file.
 
 While the list is being created or updated, or a feature is being added, you cannot ask for a lesson. Feature Trail says `Claude is updating the feature list. Ask for the lesson when it is done.` The other way round is the same: while Claude Code is writing a lesson, you cannot create or update the list or add a feature, and Feature Trail says `Claude is writing a lesson. Change the feature list when it is done.`
 

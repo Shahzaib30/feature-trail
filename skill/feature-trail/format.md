@@ -37,7 +37,9 @@ Two kinds of file, both plain JSON with no comments, in `.featuretrail/` at the 
 
 ### `index.next.json`: the work file
 
-A list is built in `.featuretrail/index.next.json`, which has the same format, and the extension never reads it. `check.mjs` with `--finish` does this:
+A list is built in `.featuretrail/index.next.json`, which has the same format, and the extension never reads it. An update begins with `check.mjs` with `--start`, which copies a valid `index.json` to the work file and then checks the list. It leaves a work file that is already there as it is, and cannot be used together with `--finish`.
+
+`check.mjs` with `--finish` does this:
 
 - **The work file is there and valid:** each feature gets its `lesson` value if `lessons/<id>.json` exists, and loses it if not. The list then replaces `index.json`, and the work file is removed. A warning names every feature of the old list that the new one does not have.
 - **The work file breaks a rule above:** its problems are printed and nothing changes.
@@ -107,6 +109,8 @@ Problems are printed as `<file>: <problem>`. SKILL.md says which ones to fix and
 | `not valid JSON` | Usually an unescaped `"` or a comma after the last item. |
 | `steps[2].kind: must be one of ...` | The named field breaks a rule above. Counting starts at 0, so `steps[2]` is the third step. |
 | `.featuretrail/index.json: would be larger than 5 MB` | The list was not put in place. Shorten the summaries and snippets in the work file. |
+| `.featuretrail/index.next.json cannot be written` | `--start` could not make the copy, or a folder or a link is at that path. Tell the user. |
+| `use --start or --finish, not both` | Run the one you mean. |
 | `.featuretrail/index.json cannot be written` or `.featuretrail/index.json: cannot be updated` | The system does not let the checker change the file. You cannot fix this; tell the user. |
 
 A line starting with `warning:` does not fail the check and can appear beside `OK:`.
