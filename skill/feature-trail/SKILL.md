@@ -31,9 +31,9 @@ You write a list of a project's features, and lessons that walk through how each
 
 Read the whole old `index.json` before you write anything. Then find the features again by the rules under "Finding the features", as if there were no list, because an older list may have stopped at 20 or 80 features.
 
-- Every feature whose code is still in the project stays, also when you did not find it again or the rules would not list it. This matters most for one with `"asked": true`, because the user asked for it.
-- It keeps its `id`, its `lesson` value and its `asked` flag, also when its area changes. The `id` ties it to its lesson and to the reader's progress. If its code moved, correct `start`.
-- Drop a feature only when its code is gone, and name it in your reply.
+- An old feature stays, also when you did not find it again, as long as its code is still there and it is a feature by those rules. Leave it out only when its code is gone, or when it is not a feature: a helper, a folder, a duplicate of another entry. Name each one you leave out in your reply, with the reason, so that nothing disappears unsaid.
+- **A feature with `"asked": true`** stays even where the rules would not list it, because the user asked for it. Leave it out only when its code is gone.
+- A feature that stays keeps its `id`, its `lesson` value and its `asked` flag, also when its area changes. The `id` ties it to its lesson and to the reader's progress. If its code moved, correct `start`.
 - When the result has more than 15 features, sort all of them into areas, the old ones too, so that no `Features` group is left beside the areas.
 
 **For `all`,** run the checker without `--finish` before you write any lesson.
@@ -77,7 +77,7 @@ Build every list, new or updated, in the work file `.featuretrail/index.next.jso
 3. Do the same for each further area, one at a time. Add it with Edit after the last feature in the file, because writing the whole file again takes longer with every area. Save after each area: what is saved survives an interruption.
 4. `Behind the scenes` comes last.
 5. Compare the project's routes, pages and commands with the work file once, because the navigation does not show everything. Add what is missing, in a new area if none fits.
-6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. Add every feature that is missing, unless its code is gone.
+6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. For each one that is missing, add it or leave it out by the rules under "Running `/feature-trail` again".
 7. Run the checker with `--finish` (see the last step). It puts the work file in place as `index.json`.
 
 **Look for a work file before you start.** One that is already there is an unfinished list from a run that was interrupted. If there is also an `index.json`, that run was an update: read `index.json` and apply the rules under "Running `/feature-trail` again". The areas in the work file were saved whole, so keep them and their names. Check that their first lines are still where the file says (a search is enough) and correct the ones that moved. The plan was only in a message and is lost, so work out the areas again and carry on with the missing ones. If the file is not valid JSON, write it anew.
@@ -195,7 +195,7 @@ Each problem starts with the file it is in. A problem in `.featuretrail/index.ne
 
 When everything is up to date, the checker prints a line starting with `OK:`. If the only problems left are in parts you did not write in this run, it never prints that, and you are still finished.
 
-**After a warning that a feature is not in the new list** (`asked feature <id> is not in the new list` or `feature <id> of the old list is not in the new list`), which can appear beside `OK:`, look for that feature's code once more. If the code is gone from the project, name the feature in your reply. Otherwise put it back in `index.json` and run `--finish` again. The old list has been replaced by now, so take the entry from what you read before, with its `asked` flag, and with its `lesson` value if that lesson file exists. The warning is printed only once.
+**After a warning that a feature is not in the new list** (`asked feature <id> is not in the new list` or `feature <id> of the old list is not in the new list`), which can appear beside `OK:`, look for that feature's code once more. If the rules under "Running `/feature-trail` again" let you leave it out, name it in your reply with the reason. Otherwise put it back in `index.json` and run `--finish` again. The old list has been replaced by now, so take the entry from what you read before, with its `asked` flag, and with its `lesson` value if that lesson file exists. The warning is printed only once.
 
 - For a snippet on the wrong line, open the file and look before you change the number. The same text can appear twice.
 - For a `start` that no longer matches in a feature you wrote in this run, read the code and find where that feature starts now.

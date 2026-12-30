@@ -114,5 +114,6 @@ A line starting with `warning:` does not fail the check and can appear beside `O
 | Warning | What to do |
 | --- | --- |
 | `<lesson file>: 3 steps; a trigger, a save or a result is probably missing` | The lesson has fewer than 4 steps. If you wrote it in this run, look at the step choice again. |
-| `asked feature <id> is not in the new list` or `feature <id> of the old list is not in the new list` | Put the feature back if its code is still there; otherwise name it in your reply. SKILL.md describes how. |
+| `asked feature <id> is not in the new list` | Put the feature back if its code is still there; otherwise name it in your reply. SKILL.md describes how. |
+| `feature <id> of the old list is not in the new list` | Put the feature back, or name it in your reply with the reason: its code is gone, or it is not a feature. |
 | `.featuretrail/index.next.json could not be removed; delete it` | The new list is in place. Ask the user to delete this file, and until then do not run `--finish` again: it would put this file over the list once more. |
