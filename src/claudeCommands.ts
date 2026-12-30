@@ -19,7 +19,7 @@ import {
 } from './claude';
 import { withoutLinks } from './plainText';
 import { runInTerminal } from './runInTerminal';
-import { askKey, blockedByList, LIST_KEY, writtenFile, type Writing } from './writing';
+import { askKey, blockedByLesson, blockedByList, LIST_KEY, writtenFile, type Writing } from './writing';
 
 /** Longer than the reload delay, so that a file written just before the exit has been seen. */
 const END_DELAY = 1000;
@@ -81,6 +81,18 @@ export function registerClaudeCommands(
     return true;
   }
 
+  /** Says so when the request has to wait: for the list, or for a lesson. */
+  function mustWait(wanted: Ask): boolean {
+    const message = blockedByList(wanted, writing.status(LIST_KEY))
+      ? 'Claude is updating the feature list. Ask for the lesson when it is done.'
+      : blockedByLesson(wanted, writing.lessonWriting())
+        ? 'Claude is writing a lesson. Change the feature list when it is done.'
+        : undefined;
+    if (message === undefined) return false;
+    void vscode.window.showInformationMessage(message);
+    return true;
+  }
+
   /** The command of a request has ended. Says so if what was asked for is not there. */
   async function commandEnded(key: string, request: ClaudeRequest): Promise<void> {
     // The notification cannot be taken back, so a slow project is read before anything is judged.
@@ -104,13 +116,7 @@ export function registerClaudeCommands(
   async function ask(wanted: Ask): Promise<void> {
     if (root === undefined) return sayNoFolder();
     const key = askKey(wanted);
-    if (alreadyWriting(key)) return;
-    if (blockedByList(wanted, writing.status(LIST_KEY))) {
-      void vscode.window.showInformationMessage(
-        'Claude is updating the feature list. Ask for the lesson when it is done.',
-      );
-      return;
-    }
+    if (alreadyWriting(key) || mustWait(wanted)) return;
     const model = modelFrom(vscode.workspace.getConfiguration('featureTrail').get('model'));
     if (model === undefined) {
       void vscode.window.showErrorMessage('The setting featureTrail.model is not a model name.');
@@ -151,7 +157,8 @@ export function registerClaudeCommands(
 
   /** The list is written again from the project, so this asks first if there is one. */
   async function updateList(): Promise<void> {
-    if (alreadyWriting(LIST_KEY)) return;
+    // Before the question, so that it is not answered for nothing.
+    if (alreadyWriting(LIST_KEY) || mustWait({ kind: 'list' })) return;
     if (root !== undefined && existsSync(writtenFile(root, LIST_KEY))) {
       const question =
         'Claude Code will read the project again and update the feature list. Lessons already written are kept. On a large project this takes a few minutes.';
@@ -164,7 +171,7 @@ export function registerClaudeCommands(
   async function addFeature(): Promise<void> {
     // Before the box, so that nothing is typed into it for nothing.
     if (root === undefined) return sayNoFolder();
-    if (alreadyWriting(LIST_KEY)) return;
+    if (alreadyWriting(LIST_KEY) || mustWait({ kind: 'add', words: '' })) return;
     const input = await vscode.window.showInputBox({
       title: 'Add a feature',
       prompt: 'What is missing from the list? Claude Code looks for it in the code and adds it.',

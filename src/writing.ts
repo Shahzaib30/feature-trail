@@ -21,6 +21,10 @@ export const askKey = (ask: Ask): string => (ask.kind === 'lesson' ? ask.feature
 export const blockedByList = (ask: Ask, listStatus: WritingStatus | undefined): boolean =>
   ask.kind === 'lesson' && listStatus === 'writing';
 
+/** The other order: the lesson run's write into index.json would end a request for the list early. */
+export const blockedByLesson = (ask: Ask, anyLessonWriting: boolean): boolean =>
+  ask.kind !== 'lesson' && anyLessonWriting;
+
 interface Request {
   status: WritingStatus;
   stamp: string | undefined;
@@ -82,6 +86,11 @@ export class Writing {
 
   status(key: string): WritingStatus | undefined {
     return this.requests.get(key)?.status;
+  }
+
+  /** Whether a request for any lesson is 'writing'. */
+  lessonWriting(): boolean {
+    return [...this.requests].some(([key, { status }]) => key !== LIST_KEY && status === 'writing');
   }
 
   /** Only defined while the status is 'stopped'. */

@@ -20,7 +20,7 @@ You write a list of a project's features, and lessons that walk through how each
 
 `.featuretrail/` goes in the project root: the folder Claude Code was started in. Write only inside `.featuretrail/`. Leave the project's own code as it is, even when you notice a bug; mention the bug in your reply.
 
-**`add` followed by words** is always the command that adds to the list; see "Adding what the user asks for". `/feature-trail add` with nothing after it means a feature whose `id` or name is "add".
+**`add` followed by words** is the command that adds to the list; see "Adding what the user asks for". But if the words after `/feature-trail`, taken whole, are exactly a listed feature's name or `id`, letter case aside, such as `add a note` for a feature named "Add a note", the user is asking for that feature's lesson. `/feature-trail add` with nothing after it means a feature whose `id` or name is "add".
 
 **Which feature is meant.** Match the argument to a feature's `id` or `name` in `index.json`, ignoring case. A different wording is fine when it can only mean one feature ("sign in" for Login).
 
@@ -77,7 +77,7 @@ Build every list, new or updated, in the work file `.featuretrail/index.next.jso
 3. Do the same for each further area, one at a time. Add it with Edit after the last feature in the file, because writing the whole file again takes longer with every area. Save after each area: what is saved survives an interruption.
 4. `Behind the scenes` comes last.
 5. Compare the project's routes, pages and commands with the work file once, because the navigation does not show everything. Add what is missing, in a new area if none fits.
-6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. For each one that is missing, add it or leave it out by the rules under "Running `/feature-trail` again".
+6. If there is an `index.json`, read it again now, while it is still the old list, and look for each of its ids in the work file. For each one that is missing, add it or leave it out by the rules under "Running `/feature-trail` again". If the same feature is there under a new id, give that entry the old id instead, and never leave the old id out as a duplicate: its lesson and the reader's progress hang on the id.
 7. Run the checker with `--finish` (see the last step). It puts the work file in place as `index.json`.
 
 **Look for a work file before you start.** One that is already there is an unfinished list from a run that was interrupted. If there is also an `index.json`, that run was an update: read `index.json` and apply the rules under "Running `/feature-trail` again". The areas in the work file were saved whole, so keep them and their names. Check that their first lines are still where the file says (a search is enough) and correct the ones that moved. The plan was only in a message and is lost, so work out the areas again and carry on with the missing ones. If the file is not valid JSON, write it anew.
@@ -107,7 +107,7 @@ Read `format.md` for the fields and `example-lesson.json` for a finished lesson.
 
 Start at the first line and follow what happens when everything goes right, one call at a time, until the user sees the result. Open every file on the way. When one part calls another, find the code that actually receives the call: match the address the page sends to with the route that handles it, and the function name with its definition. A likely-looking file name is not evidence; projects built with Claude often contain an older version that nothing uses any more.
 
-Describe what the code does today, even if a comment or the README says otherwise. If the path breaks off, for example a button that calls a route that does not exist, tell the user in your reply and end the lesson at the last step that works.
+Describe what the code does at each line today, even if a comment, an old message near it or the README says otherwise: where they disagree, the code is right. Mention a stale comment in your reply. If the path breaks off, for example a button that calls a route that does not exist, tell the user in your reply and end the lesson at the last step that works.
 
 ### 2. Choose the steps
 
@@ -120,6 +120,8 @@ A lesson has as many steps as the feature has important moments: usually 5 to 15
 - every message, email or notification that is sent
 - every change the user sees
 
+Work that a step hands to a queue or a background job to do later is still on the path. Follow it to where the work is really done, such as the message really sent or the outside service really called, and give that a step, or name it under "Left out" with the reason. Treat every kind of notice the same way: if the email being sent has a step, so do the text and the phone notice, or all are named as left out.
+
 Leave out code that only passes things along. If you have fewer than 4 steps, you have probably skipped the trigger, the place data is read or saved, or what the user sees at the end. If the feature has more than 30 such moments, join neighbouring steps that do one job, and say in your reply which ones you joined.
 
 - The steps are one straight line, in the order the code runs. What happens when a check fails is a sentence in that step's `explain`; it is never its own step.
@@ -130,7 +132,9 @@ Leave out code that only passes things along. If you have fewer than 4 steps, yo
 **Before you finish the lesson, walk the path once more** from the first line to the result and compare it with the steps. Add each moment that is missing. Your reply then says one of these about the lesson, because the reader cannot see for themselves what a lesson skips:
 
 - `Nothing important on this path was left out.`
-- `Left out:` and each moment with its reason, such as "Left out: the monthly report email, because a scheduled job sends it later." Code that only passes things along does not count.
+- `Left out:` and each moment with its reason, such as "Left out: the monthly report, because a timer builds it and no step of this feature asks for it." Code that only passes things along does not count.
+
+When the lesson starts later than the user's own act, as for a feature that runs behind the scenes, also name under `Left out:` what lies between the act and the first step: the checks and the save that came before.
 
 ### 3. Carry one example through
 
@@ -152,9 +156,13 @@ For this line: `if (!user || !(await verify(password, user.passwordHash))) retur
 
 Use everyday words. When a technical term is worth knowing, explain it in the same sentence the first time it appears anywhere in the lesson, then use it freely: "sends it to the server, the program that keeps the accounts". Read the finished lesson from the top and look at every word a non-programmer might stop at: server, request, route, database, token, API, hash, component, async. Each one is either explained where it first appears or replaced with a plain word.
 
+A sentence about what the user sees when something fails is only as wide as the code: say which failure keeps the window open, not "anything".
+
 ### 5. List 2 to 4 common changes
 
 These are small changes this reader is likely to want: a text, a limit, a colour, one more field. `stepId` is the step whose code they would edit. `note` says exactly what to edit, by quoting the text or naming the line and file, so there is only one place it could mean. If the change needs a second edit to be complete, say so.
+
+Before you write a change, read the code it touches, including the function a new value is passed to, and make sure the line you tell the reader to write would run. A recipe that would crash is worse than none, so leave it out if you cannot be sure.
 
 - **Bad:** "Improve the validation", with the note "Update the logic here."
 - **Good:** "Allow shorter passwords", with the note "Change the 8 in password.length < 8 to the length you want."
@@ -202,7 +210,7 @@ When everything is up to date, the checker prints a line starting with `OK:`. If
 - It only opens lessons that `index.json` points to. Confirm that each lesson you wrote has its `lesson` value there, or it was never checked.
 - It cannot tell whether an explanation is true or clear. Read each lesson once more as the newcomer would.
 
-If Node is not installed, compare every snippet with its line yourself and tell the user the checker could not run. For a list built in the work file, also write the finished list to `index.json` yourself and ask the user to delete `.featuretrail/index.next.json`, which the next run would take for an unfinished list.
+If Node is not installed, or the user does not allow the checker to run, compare every snippet with its line yourself and tell the user the checker could not run. For a list built in the work file, also write the finished list to `index.json` yourself and ask the user to delete `.featuretrail/index.next.json`, which the next run would take for an unfinished list.
 
 ## Your reply
 

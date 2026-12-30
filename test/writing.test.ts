@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ID_PATTERN } from '../skill/feature-trail/lib.mjs';
 import type { ResolvedFeature, TrailModel } from '../src/core/types';
-import { askKey, blockedByList, isWritten, LIST_KEY, Writing } from '../src/writing';
+import { askKey, blockedByLesson, blockedByList, isWritten, LIST_KEY, Writing } from '../src/writing';
 
 function create() {
   const onChange = vi.fn();
@@ -148,6 +148,21 @@ describe('Writing', () => {
     expect(writing.stoppedBy('a')).toBeUndefined();
   });
 
+  it('says that a lesson is being written only while one is', () => {
+    const { writing } = create();
+    expect(writing.lessonWriting()).toBe(false);
+    writing.start(LIST_KEY, undefined);
+    expect(writing.lessonWriting()).toBe(false);
+    writing.start('a', undefined);
+    expect(writing.lessonWriting()).toBe(true);
+    writing.stop('a');
+    expect(writing.lessonWriting()).toBe(false);
+    writing.start('b', undefined);
+    expect(writing.lessonWriting()).toBe(true);
+    writing.settle((key) => key === 'b');
+    expect(writing.lessonWriting()).toBe(false);
+  });
+
   it('has a key for the list that is not a feature id', () => {
     expect(ID_PATTERN.test(LIST_KEY)).toBe(false);
   });
@@ -176,6 +191,28 @@ describe('blockedByList', () => {
   it('never blocks a request for the list', () => {
     expect(blockedByList({ kind: 'list' }, 'writing')).toBe(false);
     expect(blockedByList({ kind: 'add', words: 'integrations' }, 'writing')).toBe(false);
+  });
+});
+
+describe('blockedByLesson', () => {
+  const list = { kind: 'list' } as const;
+  const add = { kind: 'add', words: 'integrations' } as const;
+
+  it('blocks a request for the list while a lesson is being written', () => {
+    expect(blockedByLesson(list, true)).toBe(true);
+    expect(blockedByLesson(add, true)).toBe(true);
+  });
+
+  it('lets a request for the list through when the only lesson is stopped', () => {
+    const { writing } = create();
+    writing.start('login', undefined);
+    writing.stop('login');
+    expect(blockedByLesson(list, writing.lessonWriting())).toBe(false);
+    expect(blockedByLesson(add, writing.lessonWriting())).toBe(false);
+  });
+
+  it('never blocks a lesson', () => {
+    expect(blockedByLesson({ kind: 'lesson', featureId: 'login' }, true)).toBe(false);
   });
 });
 

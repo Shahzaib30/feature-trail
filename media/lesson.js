@@ -7,6 +7,9 @@
   const flow = document.querySelector('.flow.long');
   const current = flow?.querySelector('.step.current');
 
+  // The step is still to be focused, once the window is.
+  let focusPending = false;
+
   // The feature's name is the title. A different feature starts at the top.
   const save = () =>
     vscode.setState({
@@ -14,7 +17,7 @@
       scroll: window.scrollY,
       flowScroll: flow?.scrollTop,
       step: current?.dataset.index,
-      stepFocused: document.activeElement?.matches(STEP) ?? false,
+      stepFocused: focusPending || (document.activeElement?.matches(STEP) ?? false),
     });
 
   const post = (message) => {
@@ -35,17 +38,24 @@
     if (sameFeature) flow.scrollTop = saved.flowScroll ?? 0;
     // On the same step the reader may have scrolled the diagram to look ahead, so it stays there.
     if (!sameFeature || saved.step !== current.dataset.index) reveal();
-    save();
   }
   if (sameFeature) {
     window.scrollTo(0, saved.scroll);
-    const focusStep = () => document.querySelector(`${STEP}.current`)?.focus({ preventScroll: true });
+    const focusStep = () => {
+      focusPending = false;
+      document.querySelector(`${STEP}.current`)?.focus({ preventScroll: true });
+    };
     if (saved.stepFocused) {
       // Focusing now would take the focus from the editor if the reader is typing there.
       if (document.hasFocus()) focusStep();
-      else window.addEventListener('focus', focusStep, { once: true });
+      else {
+        focusPending = true;
+        window.addEventListener('focus', focusStep, { once: true });
+      }
     }
   }
+  // Only now, so that what is saved is the page as restored.
+  if (flow && current) save();
 
   document.addEventListener('click', (event) => {
     const button = event.target.closest('button');

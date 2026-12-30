@@ -64,7 +64,7 @@ describe('isOurEnd', () => {
     expect(isOurEnd('claude --model sonnet /feature-trail add-note', command)).toBe(true);
   });
 
-  it.each([undefined, '', '  ', 'ls', 'claude'])('leaves another end alone (%o)', (ended) => {
+  it.each([undefined, '', '  ', 'ls', 'claude', 'cd /home/x/feature-trail'])('leaves another end alone (%o)', (ended) => {
     expect(isOurEnd(ended, command)).toBe(false);
   });
 });

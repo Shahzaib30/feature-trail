@@ -35,7 +35,9 @@ Open your project folder in VS Code and click the Feature Trail icon in the bar 
 Feature Trail stays off in a folder you have not told VS Code to trust. VS Code calls this Restricted Mode.
 
 1. **Install the Claude skill.** A skill is a set of instructions that teaches Claude Code a new task. Click **1. Install the Claude skill** and confirm. It is copied to `~/.claude/skills/feature-trail` (`~` means your home folder).
-2. **Create the feature list.** Click **2. Create the feature list**. A terminal opens and Claude Code reads your project and writes the list. On a large project this takes a few minutes. For one project of 2,500 files, a list of 165 features took about 4 minutes.
+2. **Create the feature list.** Click **2. Create the feature list**. A terminal opens and Claude Code reads your project and writes the list. On a large project this takes a few minutes.
+
+This was measured on one project of about 2,500 files, with the `sonnet` setting. Updating a list of 80 features, which found 165, took about 4 minutes. **Add a Feature** with `integrations` took about a minute and added 5 features. Two lessons, of 23 and 12 steps, took a little over a minute each. Answering Claude Code's permission questions adds to these times.
 
 Claude Code may ask for your permission in the terminal before it writes files or runs the check. Look at the terminal and answer, or it will keep waiting. The same can happen each time it writes a lesson.
 
@@ -75,7 +77,7 @@ The **Update Feature List** button (the sparkle icon at the top of the list) has
 
 Claude Code builds the list one area at a time, in a second file called `index.next.json`, and puts it in place at the end. So the list in the side bar does not grow while you wait: it changes once, when Claude Code is done. If the run is stopped halfway, the old list stays, and the next update carries on from the areas already written.
 
-While the list is being updated you cannot ask for a lesson. Feature Trail says `Claude is updating the feature list. Ask for the lesson when it is done.`
+While the list is being created or updated, or a feature is being added, you cannot ask for a lesson. Feature Trail says `Claude is updating the feature list. Ask for the lesson when it is done.` The other way round is the same: while Claude Code is writing a lesson, you cannot create or update the list or add a feature, and Feature Trail says `Claude is writing a lesson. Change the feature list when it is done.`
 
 If Claude Code stops before the list is changed, Feature Trail says `Claude stopped before the feature list was changed. The terminal shows why.` Then you can click the button again. This message needs a VS Code feature called shell integration, which watches the commands in a terminal and is not there in every shell. Without it, or when Claude Code has stopped working but is still open, the list goes on waiting: close the terminal, then click the button again.
 
@@ -83,7 +85,7 @@ The **Reload** button beside it only reads the saved list and lessons again. It 
 
 ### Add a feature
 
-Is something missing from the list? Click **Add a Feature** (the plus icon at the top of the list) and say in a few words what it is, for example `integrations`. Claude Code looks for it in the code, without reading the whole project again, and adds what it finds. In one large project, asking for `integrations` took about a minute and added 5 features.
+Is something missing from the list? Click **Add a Feature** (the plus icon at the top of the list) and say in a few words what it is, for example `integrations`. Claude Code looks for it in the code, without reading the whole project again, and adds what it finds.
 
 You can use letters, numbers, spaces and `- _ , . / +`, up to 80 characters. If nothing in the code matches your words, nothing is added, and Claude Code says so in the terminal.
 
@@ -121,7 +123,7 @@ If Feature Trail cannot find Claude Code on your computer, you see **Open first 
 
 ### After you click Create lesson
 
-1. A terminal opens and Claude Code starts to work. It usually takes a few minutes. The terminal is named after the feature, for example `Feature Trail: login`. The ones for the list are named `Feature Trail: feature list` and `Feature Trail: add feature`. Feature Trail opens it so that only its own command is typed there, not the lines some add-ons type into a new terminal. The terminal does not come back after VS Code is closed or reloaded.
+1. A terminal opens and Claude Code starts to work. It usually takes a few minutes. The terminal is named after the feature, for example `Feature Trail: login`. The ones for the list are named `Feature Trail: feature list` and `Feature Trail: add feature`. Feature Trail opens it so that the Python add-ons do not type their line into it. The terminal does not come back after VS Code is closed or reloaded.
 2. Claude Code may ask for permission to save the file or to run the check. Look at the terminal and answer yes, or it will keep waiting.
 3. The page changes by itself when the lesson is ready. It shows step 1 and opens its code. You do not need to click anything. If another tab is covering the page at that moment, the code is not opened: click **Open code** when you come back.
 

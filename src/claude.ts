@@ -42,7 +42,9 @@ export function claudeCommand(ask: Ask, model: string): string {
  */
 export function isOurEnd(endedCommandLine: string | undefined, command: string): boolean {
   if (endedCommandLine === undefined) return false;
-  return endedCommandLine.trim() === command || endedCommandLine.includes('/feature-trail');
+  const ended = endedCommandLine.trim();
+  // A line such as `cd ~/feature-trail` names the command's words too, but does not start Claude.
+  return ended === command || (ended.startsWith('claude') && ended.includes('/feature-trail'));
 }
 
 function argument(ask: Ask): string {
