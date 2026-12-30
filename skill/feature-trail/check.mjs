@@ -81,7 +81,7 @@ export function startList(root) {
     writeFileSync(work, readFileSync(join(root, INDEX)), { flag: 'wx' });
   } catch (error) {
     // Half a copy would be taken for an unfinished list. A file another run made meanwhile is not ours to remove.
-    if (error?.code !== 'EEXIST') remove(work);
+    if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) remove(work);
     return cannot;
   }
   return { problems: [], note: `Started: ${WORK} is a copy of the list. Edit it, then run --finish.` };
