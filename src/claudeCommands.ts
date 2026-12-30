@@ -28,6 +28,7 @@ export function registerClaudeCommands(
   extensionUri: vscode.Uri,
   root: string | undefined,
   writing: Writing,
+  reload: () => Promise<unknown>,
 ): vscode.Disposable {
   const source = vscode.Uri.joinPath(extensionUri, 'skill', 'feature-trail').fsPath;
   const destination = join(homedir(), '.claude', 'skills', 'feature-trail');
@@ -81,7 +82,9 @@ export function registerClaudeCommands(
   }
 
   /** The command of a request has ended. Says so if what was asked for is not there. */
-  function commandEnded(key: string, request: ClaudeRequest): void {
+  async function commandEnded(key: string, request: ClaudeRequest): Promise<void> {
+    // The notification cannot be taken back, so a slow project is read before anything is judged.
+    await reload();
     // A closed terminal or a newer request has taken over in the meantime.
     if (started.get(key)?.request !== request || writing.status(key) !== 'writing') return;
     // Asking again is meant, however soon it comes.

@@ -70,7 +70,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     view,
     panel,
-    registerClaudeCommands(context.extensionUri, root, writing),
+    registerClaudeCommands(context.extensionUri, root, writing, reload),
     { dispose: () => clearTimeout(timer) },
     vscode.commands.registerCommand('featureTrail.refresh', reload),
     vscode.commands.registerCommand('featureTrail.openFeature', withFeature((resolved) => panel.show(resolved))),

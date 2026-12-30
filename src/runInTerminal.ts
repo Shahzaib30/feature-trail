@@ -1,5 +1,6 @@
 // Starts a command in a terminal and, where VS Code can tell, says when it has ended.
 import * as vscode from 'vscode';
+import { isOurEnd } from './claude';
 
 /** How long a new terminal gets to report its shell integration. */
 const INTEGRATION_WAIT = 3000;
@@ -25,10 +26,10 @@ export function runInTerminal(terminal: vscode.Terminal, command: string, onEnd:
       terminal.sendText(command, true);
       return;
     }
-    // Listening first, so that a command that ends at once is not missed. The terminal is compared and
-    // not the execution: VS Code may report another one when the command line it sees differs.
+    // Listening first, so that a command that ends at once is not missed. The terminal and the command
+    // line are compared, not the execution: VS Code may report another one when the line it sees differs.
     listening = vscode.window.onDidEndTerminalShellExecution((ended) => {
-      if (ended.terminal !== terminal) return;
+      if (ended.terminal !== terminal || !isOurEnd(ended.execution.commandLine.value, command)) return;
       listening?.dispose();
       onEnd();
     });

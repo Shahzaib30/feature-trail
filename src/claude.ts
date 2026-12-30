@@ -36,6 +36,15 @@ export function claudeCommand(ask: Ask, model: string): string {
   return `claude${option} "/feature-trail${argument(ask)}"`;
 }
 
+/**
+ * Whether a command that ended in the terminal is the one that was started there. The terminal has the
+ * keyboard, so a bare Enter or Ctrl+C ends a command too. VS Code may report ours with other quoting.
+ */
+export function isOurEnd(endedCommandLine: string | undefined, command: string): boolean {
+  if (endedCommandLine === undefined) return false;
+  return endedCommandLine.trim() === command || endedCommandLine.includes('/feature-trail');
+}
+
 function argument(ask: Ask): string {
   switch (ask.kind) {
     case 'list':

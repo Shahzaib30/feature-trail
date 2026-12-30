@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   addWords,
   claudeCommand,
+  isOurEnd,
   copySkill,
   fileStamp,
   findOnPath,
@@ -48,6 +49,23 @@ describe('claudeCommand', () => {
   it('refuses a model that is not a model name', () => {
     expect(() => claudeCommand({ kind: 'list' }, 'sonnet; rm -rf ~')).toThrow();
     expect(() => claudeCommand({ kind: 'list' }, 'a" "b')).toThrow();
+  });
+});
+
+describe('isOurEnd', () => {
+  const command = 'claude --model "sonnet" "/feature-trail add-note"';
+
+  it('takes the command itself, also with space around it', () => {
+    expect(isOurEnd(command, command)).toBe(true);
+    expect(isOurEnd(`  ${command}\n`, command)).toBe(true);
+  });
+
+  it('takes a command line that is reported with other quoting', () => {
+    expect(isOurEnd('claude --model sonnet /feature-trail add-note', command)).toBe(true);
+  });
+
+  it.each([undefined, '', '  ', 'ls', 'claude'])('leaves another end alone (%o)', (ended) => {
+    expect(isOurEnd(ended, command)).toBe(false);
   });
 });
 

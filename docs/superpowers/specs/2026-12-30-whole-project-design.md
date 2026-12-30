@@ -165,7 +165,7 @@ When the command ends and what was asked for has not been written:
 - **A lesson:** the feature goes to the "stopped" state of 0.2, with this sentence instead of the terminal-closed one: `Claude stopped before the lesson was written. The terminal shows why.` The buttons are those of the stopped state (Create lesson, or Refresh for a broken file).
 - **The list (create, update or add):** the list message goes away and a notification says `Claude stopped before the feature list was changed. The terminal shows why.`
 
-When the command ends after the file was written, nothing is said. Because every list command ends with `--finish`, a run that rightly changed nothing has also "written" by then. Closing the terminal tab keeps its 0.2 behaviour and sentence. The end of the command is matched by its terminal, not by the execution object, because VS Code may report a different object when the command line it sees differs. `engines.vscode` becomes `^1.93.0`, the first version with this interface, and `@types/vscode` follows.
+When the command ends after the file was written, nothing is said. Because every list command ends with `--finish`, a run that rightly changed nothing has also "written" by then. Closing the terminal tab keeps its 0.2 behaviour and sentence. The end of the command is matched by its terminal and by a command line that is ours (the command itself, or one with `/feature-trail` in it), so that a bare Enter or Ctrl+C at the prompt is not taken for Claude stopping. It is not matched by the execution object, because VS Code may report a different object when the command line it sees differs. `engines.vscode` becomes `^1.93.0`, the first version with this interface, and `@types/vscode` follows.
 
 ### 7. Version and documents
 

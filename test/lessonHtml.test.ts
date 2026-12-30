@@ -261,6 +261,19 @@ describe('a lesson that Claude writes again', () => {
     const html = renderLesson(view({ writing: 'stopped', stale }), opts);
     expect(html).toBe(renderLesson(view({ stale }), opts));
     expect(html).not.toContain(NOTE);
+    expect(renderLesson(view({ writing: 'stopped', stoppedBy: 'closed', stale }), opts)).toBe(html);
+  });
+
+  it.each([false, true])('says that Claude stopped, when its command ended (stale: %s)', (stale) => {
+    const note = '<section class="note"><p>Claude stopped before the lesson was written again. The terminal shows why.</p></section>';
+    const html = renderLesson(view({ writing: 'stopped', stoppedBy: 'exited', stale }), opts);
+    expect(html.indexOf(note)).toBeGreaterThan(-1);
+    expect(html.indexOf(note)).toBeLessThan(html.indexOf('class="flow"'));
+    // Without the note it is the page there is without a request, banner and Refresh included.
+    const without = renderLesson(view({ stale }), opts);
+    expect(buttons(html)).toEqual(buttons(without));
+    expect(html.includes('Some of the code in this lesson has changed.')).toBe(stale);
+    expect(html).not.toContain(NOTE);
   });
 });
 

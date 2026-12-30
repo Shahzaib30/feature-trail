@@ -96,7 +96,11 @@ function notice(view: LessonView): string {
   if (view.writing === 'writing') {
     return '<section class="note"><p>Claude is writing this lesson again. Look at the terminal. If Claude stopped, close the terminal.</p></section>';
   }
-  return view.stale ? banner(view) : '';
+  const exited =
+    view.writing === 'stopped' && view.stoppedBy === 'exited'
+      ? '<section class="note"><p>Claude stopped before the lesson was written again. The terminal shows why.</p></section>'
+      : '';
+  return exited + (view.stale ? banner(view) : '');
 }
 
 function banner(view: LessonView): string {
